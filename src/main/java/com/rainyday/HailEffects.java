@@ -27,6 +27,11 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  */
 public final class HailEffects {
 
+    /** How far from the player hail falls, in blocks. Tune by hand. */
+    private static final int RADIUS = 16;
+    /** New hailstones per tick at full strength. Halved on 'Decreased' particles, a fifth on 'Minimal'. */
+    private static final int PER_TICK = 40;
+
     private HailEffects() {}
 
     /** Registers the pellet texture on the block texture sheet. Forge's event bus. */
@@ -51,17 +56,17 @@ public final class HailEffects {
             WorldClient world = mc.theWorld;
             EntityLivingBase viewer = mc.renderViewEntity;
             if (world == null || viewer == null || mc.isGamePaused()) return;
-            if (!Config.hailParticles || HailParticle.icon == null) return;
+            if (HailParticle.icon == null) return;
             if (!Config.HAIL.equals(ClientRainState.profile())) return;
 
             float strength = world.getRainStrength(1f);
             if (strength <= 0f) return;
             int setting = mc.gameSettings.particleSetting; // 0 All, 1 Decreased, 2 Minimal
-            float amount = Config.hailPerTick * strength * (setting == 0 ? 1f : setting == 1 ? 0.5f : 0.2f) + carry;
+            float amount = PER_TICK * strength * (setting == 0 ? 1f : setting == 1 ? 0.5f : 0.2f) + carry;
             int count = (int) amount;
             carry = amount - count;
 
-            int radius = Config.hailRadius;
+            int radius = RADIUS;
             double px = viewer.posX, py = viewer.posY, pz = viewer.posZ;
             for (int i = 0; i < count; i++) {
                 // Random direction; distance biased toward the player (more stones close by, fewer at the edge).

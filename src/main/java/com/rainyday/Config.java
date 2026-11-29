@@ -23,8 +23,8 @@ public class Config {
     /** Print "Starting <profile>" to the console whenever a profile begins. */
     public static boolean debug = false;
 
-    /** Ambient sounds are multiplied by this when the player is under a roof. */
-    public static float indoorSoundVolume = 0.4f;
+    /** Distant thunder is multiplied by this when the player is under a roof (0 = silent indoors). Tune by hand. */
+    public static final float indoorSoundVolume = 0.4f;
 
     // HUD weather icon (players' own setting, saved by the in-game placement screen).
     public static final String[] HUD_ANCHORS = { "top_left", "top_right", "bottom_left", "bottom_right" };
@@ -42,12 +42,15 @@ public class Config {
     /** In chain order: the order of the 'profiles' list. */
     public static List<RainProfile> profiles = new ArrayList<>();
 
-    /** Name of the special hail profile. It isn't part of the chain; it can only develop from one profile. */
+    /** The clear profile: no rain, no thunder, no sounds. Thundering develops from it. */
+    public static final String CLEAR = "clear";
+
+    /** Name of the special hail profile. It isn't part of the chain; it can only develop from Storm. */
     public static final String HAIL = "hail";
-    /** The hail profile, or null if hail is turned off. */
+    /** The hail profile (null only before the config has loaded). */
     public static RainProfile hail = null;
     /** Hail can develop when this chain profile ends... */
-    public static String hailFrom = "storm";
+    public static final String hailFrom = "storm";
     /**
      * ...with this chance (rolled before the normal back / stay / forward chances). Hail never repeats: when it
      * ends it goes to the start of the chain (Clear with Perma Rain off, Drizzle with it on).
@@ -56,21 +59,14 @@ public class Config {
 
     /** Name of the special thundering profile: distant thunder with no rain. Develops from Clear. */
     public static final String THUNDERING = "thundering";
-    /** The thundering profile, or null if it's turned off (or Perma Rain is on). */
+    /** The thundering profile, or null while Perma Rain is on. */
     public static RainProfile thundering = null;
     /** Thundering can develop when this chain profile ends... */
-    public static String thunderingFrom = "clear";
+    public static final String thunderingFrom = CLEAR;
     /** ...with this chance (rolled before the normal back / stay / forward chances). */
     public static float thunderingChance = 0.25f;
     /** When thundering ends: back goes to 'thunderingFrom', stay repeats it, forward goes here. */
-    public static String thunderingForward = "heavy";
-
-    // Falling hail (each player's own setting: how much hail their game draws).
-    public static boolean hailParticles = true;
-    /** How far from the player hail falls, in blocks. */
-    public static int hailRadius = 16;
-    /** New hailstones per tick at full strength, before the particle setting (All / Decreased / Minimal). */
-    public static int hailPerTick = 40;
+    public static final String thunderingForward = "heavy";
 
     /**
      * Damage (in half-hearts) hail does to an unprotected creature: a player or mob without a helmet, or a horse
@@ -85,7 +81,11 @@ public class Config {
      */
     public static float chanceBack = 0.20f, chanceStay = 0.35f, chanceForward = 0.45f;
 
-    /** Distant thunder: vanilla's thunder sound, quieter and deeper than a real strike. */
+    /**
+     * Distant thunder: vanilla's thunder sound, quieter and deeper than a real strike.
+     * Fixed here, not in the config. Tune by hand: new AmbientSound(event, seconds between sounds min, max,
+     * volume, pitch min, pitch max). A profile with null instead has no distant thunder.
+     */
     private static final AmbientSound DISTANT_THUNDER = new AmbientSound(
         "ambient.weather.thunder",
         15f,
@@ -96,7 +96,8 @@ public class Config {
 
     // name, rain min/max, thunder min/max, minutes min/max, ambient sound, rain splash sound
     // The order here is the default order of the weather chain: clear -> drizzle -> steady -> heavy -> storm.
-    // Rain splash sounds: event to play instead of vanilla rain, volume multiplier, share of splash sounds kept.
+    // Rain splash sounds are fixed here, not in the config. Tune by hand:
+    // new RainSound(event to play instead of vanilla rain, volume multiplier, share of splash sounds that play).
     private static final RainProfile[] DEFAULTS = {
         new RainProfile("clear", 0f, 0f, 0f, 0f, 15f, 40f, null, RainSound.VANILLA),
         new RainProfile(
@@ -242,13 +243,8 @@ public class Config {
             false,
             "Print 'Starting <profile>' to the console (and log) each time a weather profile begins.");
 
-        indoorSoundVolume = cfg.getFloat(
-            "indoorSoundVolume",
-            "general",
-            indoorSoundVolume,
-            0f,
-            1f,
-            "Profile sounds are multiplied by this when the player is under a roof (0 = silent indoors).");
+        // 'indoorSoundVolume' is now fixed in the code: drop it from older configs.
+        removeKeys(cfg, "general", "indoorSoundVolume");
 
         int[] dims = cfg
             .get(
@@ -302,21 +298,30 @@ public class Config {
         loadThundering(cfg);
         loadHud(cfg);
 
-        // Perma Rain at the top of 'general'; the rest follow in their usual (alphabetical) order.
+        // Layout of 'general': toggles first, then the chain chances together, then dimensions and profiles.
         List<String> order = new ArrayList<>();
-        order.add("permaRain");
+        for (String key : new String[] { "debug", "permaRain", "chanceBack", "chanceForward", "chanceStay",
+            "dimensions", "profiles" }) order.add(key);
         cfg.setCategoryPropertyOrder("general", order);
 
-        if (cfg.hasChanged()) cfg.save();
+        // Always written, so an existing config file picks up the current layout (order of settings) too.
+        cfg.save();
     }
 
     /** One profile's section: strengths, length and sounds. Used for chain profiles and for hail. */
+    /**
+     * One profile's section, grouped: strength, then length. (Sounds are fixed in the code.) Clear only has its
+     * length (it has no rain, thunder or sounds); Thundering has no rain settings (its rain is always 0).
+     */
     private static RainProfile loadProfile(Configuration cfg, String name, RainProfile d) {
         String cat = "profile_" + name;
-        if (!name.equals(HAIL) && !name.equals(THUNDERING)) {
+        boolean clear = name.equals(CLEAR), thunderingProfile = name.equals(THUNDERING);
+        boolean hasRain = !clear && !thunderingProfile, hasThunder = !clear;
+        if (!name.equals(HAIL) && !thunderingProfile) {
             cfg.addCustomCategoryComment(
                 cat,
-                "Rain profile '" + name
+                clear ? "Profile 'clear': no rain, no thunder. Skipped while Perma Rain is on."
+                    : "Rain profile '" + name
                     + "'. Each time it starts, rain and thunder strength are picked at random "
                     + "between their min and max. Set min = max for a fixed value.");
         }
@@ -324,93 +329,95 @@ public class Config {
         // Configs from an older version had single 'rain'/'thunder' values: use them as both min and max.
         float oldRain = takeOldValue(cfg, cat, "rain", -1f);
         float oldThunder = takeOldValue(cfg, cat, "thunder", -1f);
-        float rainDefMin = oldRain >= 0 ? oldRain : d.rainMin, rainDefMax = oldRain >= 0 ? oldRain : d.rainMax;
-        float thDefMin = oldThunder >= 0 ? oldThunder : d.thunderMin;
-        float thDefMax = oldThunder >= 0 ? oldThunder : d.thunderMax;
+        // Settings that no longer exist: 'weight' (replaced by the chain).
+        removeKeys(cfg, cat, "weight");
 
-        String rainHelp = "1 = normal vanilla rain, lower = fainter. Above 0.2 counts as rain; 0 = no rain "
-            + "(a dry profile, skipped while Perma Rain is on).";
-        float rainMin = cfg.getFloat("rainMin", cat, rainDefMin, 0f, 1f, "Lowest rain strength. " + rainHelp);
-        float rainMax = cfg.getFloat("rainMax", cat, rainDefMax, 0f, 1f, "Highest rain strength.");
-        String thunderHelp = "Darkens the sky. Lightning (and daytime mob spawning) only happens when "
-            + "rain x thunder is above 0.9.";
-        float thMin = cfg.getFloat("thunderMin", cat, thDefMin, 0f, 1f, "Lowest thunder strength. " + thunderHelp);
-        float thMax = cfg.getFloat("thunderMax", cat, thDefMax, 0f, 1f, "Highest thunder strength.");
+        float rainMin = 0f, rainMax = 0f, thMin = 0f, thMax = 0f;
+        if (hasRain) {
+            String rainHelp = "1 = normal vanilla rain, lower = fainter. Above 0.2 counts as rain; 0 = no rain.";
+            rainMin = cfg.getFloat(
+                "rainMin",
+                cat,
+                oldRain >= 0 ? oldRain : d.rainMin,
+                0f,
+                1f,
+                "Lowest rain strength. " + rainHelp);
+            rainMax = cfg.getFloat("rainMax", cat, oldRain >= 0 ? oldRain : d.rainMax, 0f, 1f, "Highest rain strength.");
+        } else {
+            removeKeys(cfg, cat, "rainMin", "rainMax");
+        }
+        if (hasThunder) {
+            String thunderHelp = "Darkens the sky. Lightning (and daytime mob spawning) only happens when "
+                + "rain x thunder is above 0.9.";
+            thMin = cfg.getFloat(
+                "thunderMin",
+                cat,
+                oldThunder >= 0 ? oldThunder : d.thunderMin,
+                0f,
+                1f,
+                "Lowest thunder strength. " + thunderHelp);
+            thMax = cfg.getFloat(
+                "thunderMax",
+                cat,
+                oldThunder >= 0 ? oldThunder : d.thunderMax,
+                0f,
+                1f,
+                "Highest thunder strength.");
+        } else {
+            removeKeys(cfg, cat, "thunderMin", "thunderMax");
+        }
         float min = cfg.getFloat("minMinutes", cat, d.minMinutes, 0.05f, 100000f, "Shortest this profile lasts.");
         float max = cfg.getFloat("maxMinutes", cat, d.maxMinutes, 0.05f, 100000f, "Longest this profile lasts.");
-        // 'weight' is no longer used (the chain replaced weighted random picks): drop it from old configs.
-        if (cfg.getCategory(cat)
-            .containsKey("weight")) {
-            cfg.getCategory(cat)
-                .remove("weight");
-        }
 
-        return new RainProfile(
-            name,
-            rainMin,
-            rainMax,
-            thMin,
-            thMax,
-            min,
-            max,
-            loadSound(cfg, cat, d),
-            loadRainSound(cfg, cat, d));
+        // All sounds are fixed in the code (see DEFAULTS and DISTANT_THUNDER): rain splash sounds, and the
+        // distant thunder's sound, volume, timing and pitch.
+        removeKeys(
+            cfg,
+            cat,
+            "rainSound",
+            "rainSoundVolume",
+            "rainSoundChance",
+            "sound",
+            "soundVolume",
+            "soundMinSeconds",
+            "soundMaxSeconds",
+            "soundPitchMin",
+            "soundPitchMax");
+        RainSound rainSound = hasRain ? d.rainSound : RainSound.VANILLA;
+        AmbientSound sound = hasThunder ? d.sound : null;
+
+        // Like settings together, in this order (anything else, e.g. hail's own settings, goes first).
+        List<String> order = new ArrayList<>();
+        for (String key : new String[] { "chance", "damage", "rainMin", "rainMax", "thunderMin", "thunderMax",
+            "minMinutes", "maxMinutes" }) order.add(key);
+        cfg.setCategoryPropertyOrder(cat, order);
+
+        return new RainProfile(name, rainMin, rainMax, thMin, thMax, min, max, sound, rainSound);
     }
 
-    /** The special hail profile: its own section, plus the rules for when it happens. */
+    /** Removes settings that no longer exist (or don't apply to this profile) from older configs. */
+    private static void removeKeys(Configuration cfg, String cat, String... keys) {
+        ConfigCategory category = cfg.getCategory(cat);
+        // remove() marks the config as changed even for a missing key, so check first.
+        for (String key : keys) if (category.containsKey(key)) category.remove(key);
+    }
+
+    /** The special hail profile: its own section, plus its chance and damage. */
     private static void loadHail(Configuration cfg) {
         String cat = "profile_" + HAIL;
         cfg.addCustomCategoryComment(
             cat,
-            "Special profile 'hail'. It isn't part of the chain: when the 'developsFrom' profile ends, there's a\n"
-                + "'chance' it turns into hail (rolled before the normal back / stay / forward chances). Hail never\n"
-                + "repeats: when it ends it goes to the start of the chain (clear, or drizzle with Perma Rain on).\n"
-                + "The falling-hail settings are each player's own.");
+            "Special profile 'hail'. It isn't part of the chain: when Storm ends, there's a 'chance' it turns into\n"
+                + "hail (rolled before the normal back / stay / forward chances). Hail never repeats: when it ends it\n"
+                + "goes to the start of the chain (clear, or drizzle with Perma Rain on).");
 
-        boolean enabled = cfg.getBoolean("enabled", cat, true, "Turn hail on or off.");
-        hailFrom = cfg.getString(
-            "developsFrom",
-            cat,
-            hailFrom,
-            "Chain profile that can develop into hail when it ends.")
-            .trim();
         hailChance = cfg.getFloat(
             "chance",
             cat,
             hailChance,
             0f,
             1f,
-            "Chance that 'developsFrom' turns into hail when it ends, 0-1. The rest of the time the chain "
-                + "carries on as normal.");
-        // 'goesTo' is gone: hail now always goes to the start of the chain. Drop it from older configs.
-        if (cfg.getCategory(cat)
-            .containsKey("goesTo")) {
-            cfg.getCategory(cat)
-                .remove("goesTo");
-        }
-
-        RainProfile loaded = loadProfile(cfg, HAIL, HAIL_DEFAULT);
-
-        hailParticles = cfg.getBoolean(
-            "particles",
-            cat,
-            hailParticles,
-            "Draw falling, bouncing hailstones during hail (your own game only). Off = hail looks like a storm.");
-        hailRadius = cfg.getInt(
-            "particleRadius",
-            cat,
-            hailRadius,
-            4,
-            48,
-            "How far from you hail falls, in blocks. Bigger = more of the yard covered, but more hailstones.");
-        hailPerTick = cfg.getInt(
-            "particlesPerTick",
-            cat,
-            hailPerTick,
-            0,
-            400,
-            "New hailstones each tick at full strength. Halved on 'Decreased' particles, a fifth on 'Minimal'.");
-
+            "Chance that Storm turns into hail when it ends, 0-1. 0 = no hail.");
         hailDamage = cfg.getFloat(
             "damage",
             cat,
@@ -418,73 +425,56 @@ public class Config {
             0f,
             40f,
             "Damage hail does under open sky to players and mobs with nothing on their head, and to horses "
-                + "without horse armor (about one hit every 3 seconds). 2 = 1 heart; 0 = off. Can kill. "
-                + "Not on Peaceful, and not to players in Creative.");
-        // 'damageAverageSeconds' is now fixed in the code (HailDamage): drop it from older configs.
-        if (cfg.getCategory(cat)
-            .containsKey("damageAverageSeconds")) {
-            cfg.getCategory(cat)
-                .remove("damageAverageSeconds");
-        }
+                + "without horse armor (about one hit every 3 seconds; helmets lose durability instead). "
+                + "2 = 1 heart; 0 = off. Can kill. Not on Peaceful, and not to players in Creative.");
+        // Settings that are gone (now fixed in the code) from older configs.
+        removeKeys(
+            cfg,
+            cat,
+            "enabled",
+            "developsFrom",
+            "goesTo",
+            "particles",
+            "particleRadius",
+            "particlesPerTick",
+            "damageAverageSeconds");
 
-        hail = null;
-        if (!enabled) return;
+        hail = loadProfile(cfg, HAIL, HAIL_DEFAULT);
         if (chainByName(hailFrom) == null) {
-            RainyDay.LOG.warn("Hail 'developsFrom' = '{}' isn't in the profiles chain; hail won't happen.", hailFrom);
+            RainyDay.LOG.warn("'{}' isn't in the profiles chain, so hail can't happen.", hailFrom);
         }
-        hail = loaded;
     }
 
-    /** The special thundering profile: its own section, plus the rules for when it happens. */
+    /** The special thundering profile: its own section, plus its chance. */
     private static void loadThundering(Configuration cfg) {
         String cat = "profile_" + THUNDERING;
         cfg.addCustomCategoryComment(
             cat,
             "Special profile 'thundering': distant thunder with no rain and no lightning. It isn't part of the chain:\n"
-                + "when 'developsFrom' ends there's a 'chance' it turns into thundering (rolled before the normal\n"
-                + "chances). When thundering ends it uses the normal back / stay / forward chances: back goes to\n"
-                + "'developsFrom', stay repeats thundering, forward goes to 'goesForwardTo'. Off while Perma Rain is on.");
+                + "when Clear ends there's a 'chance' it turns into thundering (rolled before the normal chances).\n"
+                + "When thundering ends it uses the normal back / stay / forward chances: back to Clear, stay, or\n"
+                + "forward to Heavy. Off while Perma Rain is on.");
 
-        boolean enabled = cfg.getBoolean("enabled", cat, true, "Turn thundering on or off.");
-        thunderingFrom = cfg.getString(
-            "developsFrom",
-            cat,
-            thunderingFrom,
-            "Chain profile that can develop into thundering when it ends (and where 'back' goes).")
-            .trim();
         thunderingChance = cfg.getFloat(
             "chance",
             cat,
             thunderingChance,
             0f,
             1f,
-            "Chance that 'developsFrom' turns into thundering when it ends, 0-1.");
-        thunderingForward = cfg.getString(
-            "goesForwardTo",
-            cat,
-            thunderingForward,
-            "Chain profile thundering goes to when it moves forward.")
-            .trim();
+            "Chance that Clear turns into thundering when it ends, 0-1. 0 = no thundering.");
+        // Settings that are gone (now fixed in the code) from older configs.
+        removeKeys(cfg, cat, "enabled", "developsFrom", "goesForwardTo");
 
         RainProfile loaded = loadProfile(cfg, THUNDERING, THUNDERING_DEFAULT);
-
-        thundering = null;
-        if (!enabled || permaRain) return;
-        if (chainByName(thunderingFrom) == null) {
-            RainyDay.LOG.warn(
-                "Thundering 'developsFrom' = '{}' isn't in the profiles chain; thundering won't happen.",
-                thunderingFrom);
-            return;
+        thundering = permaRain ? null : loaded;
+        if (thundering != null && chainByName(thunderingFrom) == null) {
+            RainyDay.LOG.warn("'{}' isn't in the profiles chain, so thundering can't happen.", thunderingFrom);
         }
-        if (chainByName(thunderingForward) == null) {
-            String first = profiles.get(0).name;
+        if (thundering != null && chainByName(thunderingForward) == null) {
             RainyDay.LOG.warn(
-                "Thundering 'goesForwardTo' = '{}' isn't in the profiles chain; using '{}' instead.",
-                thunderingForward,
-                first);
-            thunderingForward = first;
+                "'{}' isn't in the profiles chain; thundering will go to the start of the chain instead.",
+                thunderingForward);
         }
-        thundering = loaded;
     }
 
     private static boolean contains(String[] names, String name) {
@@ -533,68 +523,6 @@ public class Config {
             .get("scale")
             .set(hudScale);
         config.save();
-    }
-
-    private static AmbientSound loadSound(Configuration cfg, String cat, RainProfile d) {
-        // Profiles without a default sound still get the settings, with an empty name, so one is easy to add.
-        AmbientSound s = d.sound != null ? d.sound : new AmbientSound("", 15f, 40f, 0.5f, 0.5f, 0.7f);
-
-        String event = cfg.getString(
-            "sound",
-            cat,
-            s.event,
-            "Sound played near each player every so often during this profile. Empty = no sound. "
-                + "e.g. ambient.weather.thunder (vanilla thunder). Players' resource packs decide which file plays.");
-        float minSec = cfg
-            .getFloat("soundMinSeconds", cat, s.minSeconds, 1f, 3600f, "Shortest gap between sounds, in seconds.");
-        float maxSec = cfg
-            .getFloat("soundMaxSeconds", cat, s.maxSeconds, 1f, 3600f, "Longest gap between sounds, in seconds.");
-        float volume = cfg.getFloat(
-            "soundVolume",
-            cat,
-            s.volume,
-            0.01f,
-            1f,
-            "Roughly how loud the sound is to the player, 0-1. Real lightning strikes play at full volume.");
-        float pitchMin = cfg.getFloat(
-            "soundPitchMin",
-            cat,
-            s.pitchMin,
-            0.5f,
-            2f,
-            "Lowest pitch. Lower = deeper and more distant-sounding. Players' games limit pitch to 0.5-2.");
-        float pitchMax = cfg.getFloat("soundPitchMax", cat, s.pitchMax, 0.5f, 2f, "Highest pitch.");
-
-        event = event.trim();
-        if (event.isEmpty()) return null;
-        return new AmbientSound(event, minSec, maxSec, volume, pitchMin, pitchMax);
-    }
-
-    private static RainSound loadRainSound(Configuration cfg, String cat, RainProfile d) {
-        RainSound r = d.rainSound;
-        String sound = cfg.getString(
-            "rainSound",
-            cat,
-            r.sound,
-            "Plays instead of vanilla's rain splash sound during this profile, for players who have RainyDay "
-                + "installed (others hear normal rain). Empty = vanilla rain. e.g. rainyday:rain.heavy. "
-                + "If the sound isn't defined in any sounds.json, players hear vanilla rain.");
-        float volume = cfg.getFloat(
-            "rainSoundVolume",
-            cat,
-            r.volume,
-            0f,
-            5f,
-            "Multiplies the rain splash volume (vanilla plays it at 0.2, or 0.1 under a roof). 1 = unchanged.");
-        float chance = cfg.getFloat(
-            "rainSoundChance",
-            cat,
-            r.chance,
-            0f,
-            1f,
-            "Share of rain splash sounds that play, 0-1. Vanilla plays about 7 a second; 0.5 = about half as many, "
-                + "for a lighter, sparser sound. 0 = silent rain.");
-        return new RainSound(sound, volume, chance);
     }
 
     /** Reads and removes a key left over from an older config version. Returns fallback if absent. */
