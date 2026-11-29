@@ -13,6 +13,8 @@ public class ClientProxy extends CommonProxy {
     public void init() {
         // Sound event is on Forge's bus, disconnect event on FML's: one listener per bus.
         MinecraftForge.EVENT_BUS.register(new RainSoundHandler());
+        // Thunder (vanilla lightning and RainyDay's distant thunder) fades out deep underground.
+        MinecraftForge.EVENT_BUS.register(new ThunderFade());
         FMLCommonHandler.instance()
             .bus()
             .register(new RainSoundHandler.Disconnect());
