@@ -27,7 +27,12 @@ public class HailParticle extends EntityFX {
     /** Falling faster than this (blocks per tick) draws as a streak instead of a pellet. */
     private static final double STREAK_SPEED = 0.25;
     /** Streak length per block-per-tick of speed. */
-    private static final float STREAK_LENGTH = 0.45f;
+    private static final float STREAK_LENGTH = 0.1f;
+    /**
+     * Hailstone size: each stone's width (in blocks) is picked between these two. 0.06 = about 1 pixel of a block
+     * texture. Was 0.07-0.12.
+     */
+    private static final float SIZE_MIN = 0.035f, SIZE_MAX = 0.06f;
 
     private final double groundY;
     private final boolean water;
@@ -44,7 +49,7 @@ public class HailParticle extends EntityFX {
         this.motionX = 0;
         this.motionY = -(0.7 + rand.nextDouble() * 0.3);
         this.motionZ = 0;
-        this.halfWidth = 0.035f + rand.nextFloat() * 0.025f;
+        this.halfWidth = (SIZE_MIN + rand.nextFloat() * (SIZE_MAX - SIZE_MIN)) / 2;
         this.restTicks = 10 + rand.nextInt(15);
         // Long enough to reach the ground from its start height, plus bouncing and resting.
         this.particleMaxAge = (int) Math.ceil((y - groundY) / 0.8) + 30 + restTicks;
