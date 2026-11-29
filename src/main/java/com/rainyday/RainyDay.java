@@ -57,7 +57,16 @@ public class RainyDay {
             .register(new Network.PlayerSync());
         proxy.init(); // players' games: rain sound swapping
 
+        LOG.info("Perma Rain: {}", Config.permaRain ? "on (dry profiles skipped)" : "off");
         for (RainProfile p : Config.profiles) LOG.info("Rain profile: {}", p);
+        if (Config.thundering != null) {
+            LOG.info(
+                "Thundering profile: {} (from {} at {}%, forward to {})",
+                Config.thundering,
+                Config.thunderingFrom,
+                Math.round(Config.thunderingChance * 100),
+                Config.thunderingForward);
+        }
         if (Config.hail != null) {
             LOG.info(
                 "Hail profile: {} (from {} at {}%, then {})",

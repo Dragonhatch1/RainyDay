@@ -1,6 +1,7 @@
 package com.rainyday;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -29,6 +30,10 @@ import cpw.mods.fml.relauncher.Side;
  * The chain is planned one step ahead: whenever a profile starts, the following profile and its length are
  * rolled right away and saved (WeatherState.nextProfile / nextTicks), so the Weather TV can forecast it.
  * When the current profile ends, that planned profile is the one that starts.
+ *
+ * With Perma Rain off, the chain also includes dry profiles (Clear), and Clear has a Config.thunderingChance (25%)
+ * of turning into Thundering, a dry profile with distant thunder that moves back to Clear, stays or goes forward
+ * to Heavy. With Perma Rain on, dry profiles and Thundering are skipped.
  *
  * Hail is a special profile outside the chain: when Config.hailFrom (storm) ends, Config.hailChance (10%) is
  * rolled first; if it hits, hail comes next. Otherwise the normal back / stay / forward roll decides. Hail never
@@ -66,26 +71,29 @@ public class WeatherHandler {
         info.setThunderTime(HOLD_TICKS);
 
         RainProfile profile = Config.byName(state.profile);
-        if (profile == null) {
-            // New world, or the saved profile was removed from the config: start at the bottom of the chain.
-            profile = Config.profiles.get(0);
+        if (!Config.allowed(profile)) {
+            // New world, the saved profile was removed from the config, or it's a dry profile and Perma Rain was
+            // turned on: start at the bottom of the chain.
+            profile = Config.activeChain()
+                .get(0);
             startProfile(world, state, profile, 0, "start of chain");
-        } else if (state.rain <= 0.2f) {
+        } else if (state.rain <= 0.2f && profile.rainMin > 0.2f) {
             // Saved by an older version without rolled strengths: roll the same profile again.
             startProfile(world, state, profile, 0, "re-rolled (old save)");
         } else if ((reset && !sleptThrough) || --state.ticksLeft <= 0) {
             // Profile ran out, or /weather clear: start the planned next profile. Sleeping changes nothing.
             RainProfile planned = Config.byName(state.nextProfile);
             int duration = state.nextTicks;
-            if (planned == null || duration <= 0) {
-                // Nothing planned (older save) or the planned profile was removed from the config: step now.
+            if (!Config.allowed(planned) || duration <= 0) {
+                // Nothing planned (older save), or the planned profile was removed from the config or can't run
+                // with Perma Rain on: step now.
                 planned = rollNext(profile);
                 duration = 0;
             }
             String why = describeStep(profile, planned);
             profile = planned;
             startProfile(world, state, profile, duration, (reset ? "/weather clear, " : "") + why);
-        } else if (Config.byName(state.nextProfile) == null || state.nextTicks <= 0) {
+        } else if (!Config.allowed(Config.byName(state.nextProfile)) || state.nextTicks <= 0) {
             // Older save without a plan, or the planned profile was removed from the config: plan it now.
             planNext(state, profile);
         }
@@ -142,60 +150,73 @@ public class WeatherHandler {
     /**
      * Which profile follows 'current':
      * - after hail: always Config.hailTo (hail only happens once in a row);
-     * - after Config.hailFrom: Config.hailChance of hail first, otherwise the normal chain roll;
-     * - anything else: the normal chain roll (back / stay / forward).
+     * - after thundering: the normal back / stay / forward roll, where back is Config.thunderingFrom (clear),
+     * stay is thundering again and forward is Config.thunderingForward (heavy);
+     * - after Config.hailFrom (storm): Config.hailChance of hail first, otherwise the normal chain roll;
+     * - after Config.thunderingFrom (clear): Config.thunderingChance of thundering first, otherwise the chain roll;
+     * - anything else: the normal chain roll. With Perma Rain on, the chain skips dry profiles (clear).
      */
     private RainProfile rollNext(RainProfile current) {
-        if (Config.isHail(current)) {
-            RainProfile after = Config.chainByName(Config.hailTo);
-            return after != null ? after : Config.profiles.get(0);
+        List<RainProfile> chain = Config.activeChain();
+        if (Config.isHail(current)) return inChain(Config.hailTo, chain);
+        if (Config.isThundering(current)) {
+            int step = rollStep(true);
+            if (step < 0) return inChain(Config.thunderingFrom, chain);
+            if (step == 0) return current;
+            return inChain(Config.thunderingForward, chain);
         }
         if (Config.hail != null && current.name.equals(Config.hailFrom) && rand.nextFloat() < Config.hailChance) {
             return Config.hail;
         }
-        int from = Config.profiles.indexOf(current);
-        if (from < 0) return Config.profiles.get(0);
-        return Config.profiles.get(nextIndex(from));
+        if (Config.allowed(Config.thundering) && current.name.equals(Config.thunderingFrom)
+            && rand.nextFloat() < Config.thunderingChance) {
+            return Config.thundering;
+        }
+        int from = chain.indexOf(current);
+        if (from < 0) return chain.get(0);
+        int count = chain.size();
+        if (count <= 1) return chain.get(0);
+        int step = rollStep(from > 0); // the first profile can't go back
+        return chain.get(step < 0 ? from - 1 : step == 0 ? from : (from + 1) % count); // last wraps to first
+    }
+
+    /** The named chain profile if it can run now, otherwise the first profile of the running chain. */
+    private static RainProfile inChain(String name, List<RainProfile> chain) {
+        RainProfile p = Config.chainByName(name);
+        return Config.allowed(p) ? p : chain.get(0);
+    }
+
+    /**
+     * One roll of the shared chances: -1 back, 0 stay, +1 forward. When going back isn't possible, its chance
+     * is added to forward.
+     */
+    private int rollStep(boolean canGoBack) {
+        float back = Config.chanceBack, stay = Config.chanceStay, forward = Config.chanceForward;
+        if (!canGoBack) {
+            forward += back;
+            back = 0f;
+        }
+        float roll = rand.nextFloat() * (back + stay + forward);
+        if (roll < back) return -1;
+        if (roll < back + stay) return 0;
+        return 1;
     }
 
     /** For the debug line: how the chain got from one profile to the next. */
     private static String describeStep(RainProfile from, RainProfile to) {
         if (Config.isHail(to)) return from.name + " developed into hail";
         if (Config.isHail(from)) return "after hail";
-        int f = Config.profiles.indexOf(from), t = Config.profiles.indexOf(to);
-        if (f < 0) return "after " + from.name;
-        if (t == f) return "stayed on " + from.name;
-        return (isForward(f, t) ? "forward from " : "back from ") + from.name;
+        if (Config.isThundering(to) && !Config.isThundering(from)) return from.name + " developed into thundering";
+        if (from == to) return "stayed on " + from.name;
+        if (Config.isThundering(from)) return (to.name.equals(Config.thunderingFrom) ? "back" : "forward")
+            + " from thundering";
+        List<RainProfile> chain = Config.activeChain();
+        int f = chain.indexOf(from), t = chain.indexOf(to);
+        if (f < 0 || t < 0) return "after " + from.name;
+        return (t == (f + 1) % chain.size() ? "forward from " : "back from ") + from.name;
     }
 
-    /**
-     * One step along the chain from profile index 'from': back one, stay, or forward one.
-     * The first profile can't go back, so its back chance is added to forward. Going forward from the last
-     * profile wraps around to the first.
-     */
-    private int nextIndex(int from) {
-        int count = Config.profiles.size();
-        if (count <= 1) return 0;
-
-        float back = Config.chanceBack, stay = Config.chanceStay, forward = Config.chanceForward;
-        if (from == 0) {
-            forward += back;
-            back = 0f;
-        }
-
-        float roll = rand.nextFloat() * (back + stay + forward);
-        if (roll < back) return from - 1;
-        if (roll < back + stay) return from;
-        return (from + 1) % count; // last wraps to first
-    }
-
-    /** True if going from index 'from' to 'to' was a forward step (including the wrap from last to first). */
-    private static boolean isForward(int from, int to) {
-        return to == (from + 1) % Config.profiles.size();
-    }
-
-    static WeatherState getState(World world) {
-        WeatherState state = (WeatherState) world.perWorldStorage.loadData(WeatherState.class, WeatherState.NAME);
+    static WeatherState getState(World world) {        WeatherState state = (WeatherState) world.perWorldStorage.loadData(WeatherState.class, WeatherState.NAME);
         if (state == null) {
             state = new WeatherState(WeatherState.NAME);
             world.perWorldStorage.setData(WeatherState.NAME, state);

@@ -34,8 +34,8 @@ public class AmbientSoundPlayer {
 
     public void tick(World world, AmbientSound sound) {
         if (sound == null) return;
-        // Wait for the rain to fade in before rumbling.
-        if (!world.isRaining()) return;
+        // Wait for the weather to build before rumbling: rain, or for dry thundering, the thunder itself.
+        if (!world.isRaining() && world.thunderingStrength < 0.2f) return;
 
         for (EntityPlayer player : world.playerEntities) {
             if (!(player instanceof EntityPlayerMP)) continue;
