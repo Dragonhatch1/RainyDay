@@ -72,10 +72,11 @@ public class Config {
     /** New hailstones per tick at full strength, before the particle setting (All / Decreased / Minimal). */
     public static int hailPerTick = 40;
 
-    /** Damage (in half-hearts) hail does to a player without a helmet. 0 = hail never hurts. */
+    /**
+     * Damage (in half-hearts) hail does to an unprotected creature: a player or mob without a helmet, or a horse
+     * without horse armor. 0 = hail never hurts. How often it hits is fixed in HailDamage (every 3 s on average).
+     */
     public static float hailDamage = 2f;
-    /** Average seconds between hits on a helmetless player standing under open sky. */
-    public static float hailDamageSeconds = 5f;
 
     /**
      * Weather chain: when a profile ends, the chance to go back one, stay (a fresh roll of the same profile) or
@@ -134,8 +135,8 @@ public class Config {
             1.0f,
             1.0f,
             1.0f,
-            5f,
             15f,
+            25f,
             DISTANT_THUNDER,
             new RainSound("rainyday:rain.storm", 1.4f, 1.0f)), };
 
@@ -147,7 +148,7 @@ public class Config {
         1.0f,
         1.0f,
         10f,
-        25f,
+        15f,
         DISTANT_THUNDER,
         new RainSound("rainyday:rain.hail", 1.4f, 1.0f));
 
@@ -416,15 +417,15 @@ public class Config {
             hailDamage,
             0f,
             40f,
-            "Damage hail does to a player with nothing on their head, under open sky. 2 = 1 heart; 0 = off. "
-                + "Not on Peaceful or in Creative. Any helmet (any item in the helmet slot) protects.");
-        hailDamageSeconds = cfg.getFloat(
-            "damageAverageSeconds",
-            cat,
-            hailDamageSeconds,
-            1f,
-            3600f,
-            "Average time between hits, in seconds. Hits are random, so sometimes sooner, sometimes later.");
+            "Damage hail does under open sky to players and mobs with nothing on their head, and to horses "
+                + "without horse armor (about one hit every 3 seconds). 2 = 1 heart; 0 = off. Can kill. "
+                + "Not on Peaceful, and not to players in Creative.");
+        // 'damageAverageSeconds' is now fixed in the code (HailDamage): drop it from older configs.
+        if (cfg.getCategory(cat)
+            .containsKey("damageAverageSeconds")) {
+            cfg.getCategory(cat)
+                .remove("damageAverageSeconds");
+        }
 
         hail = null;
         if (!enabled) return;
