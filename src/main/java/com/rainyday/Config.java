@@ -43,7 +43,7 @@ public class Config {
     /** Hail can develop when this chain profile ends... */
     public static String hailFrom = "storm";
     /** ...with this chance (rolled before the normal back / stay / forward chances)... */
-    public static float hailChance = 0.10f;
+    public static float hailChance = 0.25f;
     /** ...and when hail ends it always goes to this chain profile (hail never repeats). */
     public static String hailTo = "drizzle";
 
@@ -53,6 +53,11 @@ public class Config {
     public static int hailRadius = 16;
     /** New hailstones per tick at full strength, before the particle setting (All / Decreased / Minimal). */
     public static int hailPerTick = 40;
+
+    /** Damage (in half-hearts) hail does to a player without a helmet. 0 = hail never hurts. */
+    public static float hailDamage = 2f;
+    /** Average seconds between hits on a helmetless player standing under open sky. */
+    public static float hailDamageSeconds = 5f;
 
     /**
      * Weather chain: when a profile ends, the chance to go back one, stay (a fresh roll of the same profile) or
@@ -321,6 +326,22 @@ public class Config {
             0,
             400,
             "New hailstones each tick at full strength. Halved on 'Decreased' particles, a fifth on 'Minimal'.");
+
+        hailDamage = cfg.getFloat(
+            "damage",
+            cat,
+            hailDamage,
+            0f,
+            40f,
+            "Damage hail does to a player with nothing on their head, under open sky. 2 = 1 heart; 0 = off. "
+                + "Not on Peaceful or in Creative. Any helmet (any item in the helmet slot) protects.");
+        hailDamageSeconds = cfg.getFloat(
+            "damageAverageSeconds",
+            cat,
+            hailDamageSeconds,
+            1f,
+            3600f,
+            "Average time between hits, in seconds. Hits are random, so sometimes sooner, sometimes later.");
 
         hail = null;
         if (!enabled) return;

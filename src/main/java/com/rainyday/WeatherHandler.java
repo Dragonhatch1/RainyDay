@@ -95,6 +95,7 @@ public class WeatherHandler {
         info.setThundering(stepUp(world.thunderingStrength, state.thunder));
 
         sounds.tick(world, profile.sound);
+        if (Config.isHail(profile)) HailDamage.tick(world, rand);
     }
 
     /**
