@@ -35,9 +35,9 @@ import cpw.mods.fml.relauncher.Side;
  * of turning into Thundering, a dry profile with distant thunder that moves back to Clear, stays or goes forward
  * to Heavy. With Perma Rain on, dry profiles and Thundering are skipped.
  *
- * Hail is a special profile outside the chain: when Config.hailFrom (storm) ends, Config.hailChance (10%) is
- * rolled first; if it hits, hail comes next. Otherwise the normal back / stay / forward roll decides. Hail never
- * repeats: after hail comes Config.hailTo (drizzle).
+ * Hail is a special profile outside the chain: when Config.hailFrom (storm) ends, Config.hailChance is rolled
+ * first; if it hits, hail comes next. Otherwise the normal back / stay / forward roll decides. Hail never repeats:
+ * after hail comes the start of the chain (Clear, or Drizzle with Perma Rain on).
  */
 public class WeatherHandler {
 
@@ -149,7 +149,7 @@ public class WeatherHandler {
 
     /**
      * Which profile follows 'current':
-     * - after hail: always Config.hailTo (hail only happens once in a row);
+     * - after hail: always the start of the chain, Clear or (Perma Rain on) Drizzle; hail never repeats;
      * - after thundering: the normal back / stay / forward roll, where back is Config.thunderingFrom (clear),
      * stay is thundering again and forward is Config.thunderingForward (heavy);
      * - after Config.hailFrom (storm): Config.hailChance of hail first, otherwise the normal chain roll;
@@ -158,7 +158,7 @@ public class WeatherHandler {
      */
     private RainProfile rollNext(RainProfile current) {
         List<RainProfile> chain = Config.activeChain();
-        if (Config.isHail(current)) return inChain(Config.hailTo, chain);
+        if (Config.isHail(current)) return chain.get(0);
         if (Config.isThundering(current)) {
             int step = rollStep(true);
             if (step < 0) return inChain(Config.thunderingFrom, chain);

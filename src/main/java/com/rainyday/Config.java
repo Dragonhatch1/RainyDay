@@ -48,10 +48,11 @@ public class Config {
     public static RainProfile hail = null;
     /** Hail can develop when this chain profile ends... */
     public static String hailFrom = "storm";
-    /** ...with this chance (rolled before the normal back / stay / forward chances)... */
+    /**
+     * ...with this chance (rolled before the normal back / stay / forward chances). Hail never repeats: when it
+     * ends it goes to the start of the chain (Clear with Perma Rain off, Drizzle with it on).
+     */
     public static float hailChance = 0.25f;
-    /** ...and when hail ends it always goes to this chain profile (hail never repeats). */
-    public static String hailTo = "drizzle";
 
     /** Name of the special thundering profile: distant thunder with no rain. Develops from Clear. */
     public static final String THUNDERING = "thundering";
@@ -362,7 +363,8 @@ public class Config {
             cat,
             "Special profile 'hail'. It isn't part of the chain: when the 'developsFrom' profile ends, there's a\n"
                 + "'chance' it turns into hail (rolled before the normal back / stay / forward chances). Hail never\n"
-                + "repeats: when it ends it always goes to 'goesTo'. The falling-hail settings are each player's own.");
+                + "repeats: when it ends it goes to the start of the chain (clear, or drizzle with Perma Rain on).\n"
+                + "The falling-hail settings are each player's own.");
 
         boolean enabled = cfg.getBoolean("enabled", cat, true, "Turn hail on or off.");
         hailFrom = cfg.getString(
@@ -379,8 +381,12 @@ public class Config {
             1f,
             "Chance that 'developsFrom' turns into hail when it ends, 0-1. The rest of the time the chain "
                 + "carries on as normal.");
-        hailTo = cfg.getString("goesTo", cat, hailTo, "Chain profile that always follows hail.")
-            .trim();
+        // 'goesTo' is gone: hail now always goes to the start of the chain. Drop it from older configs.
+        if (cfg.getCategory(cat)
+            .containsKey("goesTo")) {
+            cfg.getCategory(cat)
+                .remove("goesTo");
+        }
 
         RainProfile loaded = loadProfile(cfg, HAIL, HAIL_DEFAULT);
 
@@ -424,11 +430,6 @@ public class Config {
         if (!enabled) return;
         if (chainByName(hailFrom) == null) {
             RainyDay.LOG.warn("Hail 'developsFrom' = '{}' isn't in the profiles chain; hail won't happen.", hailFrom);
-        }
-        if (chainByName(hailTo) == null) {
-            String first = profiles.get(0).name;
-            RainyDay.LOG.warn("Hail 'goesTo' = '{}' isn't in the profiles chain; using '{}' instead.", hailTo, first);
-            hailTo = first;
         }
         hail = loaded;
     }

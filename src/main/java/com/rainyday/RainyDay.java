@@ -73,7 +73,8 @@ public class RainyDay {
                 Config.hail,
                 Config.hailFrom,
                 Math.round(Config.hailChance * 100),
-                Config.hailTo);
+                Config.activeChain()
+                    .get(0).name);
         }
     }
 
