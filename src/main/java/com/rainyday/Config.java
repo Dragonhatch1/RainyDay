@@ -288,11 +288,8 @@ public class Config {
                 + "repeats: when it ends it always goes to 'goesTo'. The falling-hail settings are each player's own.");
 
         boolean enabled = cfg.getBoolean("enabled", cat, true, "Turn hail on or off.");
-        hailFrom = cfg.getString(
-            "developsFrom",
-            cat,
-            hailFrom,
-            "Chain profile that can develop into hail when it ends.")
+        hailFrom = cfg
+            .getString("developsFrom", cat, hailFrom, "Chain profile that can develop into hail when it ends.")
             .trim();
         hailChance = cfg.getFloat(
             "chance",
