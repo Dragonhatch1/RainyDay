@@ -27,5 +27,12 @@
       "rain/steady1",
       "rain/steady2"
     ]
+  },
+  "rain.hail": {
+    "category": "weather",
+    "sounds": [
+      "rain/hail1",
+      "rain/hail2"
+    ]
   }
 }

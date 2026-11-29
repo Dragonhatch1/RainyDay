@@ -22,6 +22,11 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance()
             .bus()
             .register(new HudKeyHandler());
+        // Falling hail: pellet texture (Forge's bus) and the spawner that runs each tick (FML's bus).
+        MinecraftForge.EVENT_BUS.register(new HailEffects.Textures());
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new HailEffects.Spawner());
         // Re-check which icon files exist after F3+T or a resource pack change.
         ((IReloadableResourceManager) Minecraft.getMinecraft()
             .getResourceManager()).registerReloadListener(manager -> HudIcon.clearCache());

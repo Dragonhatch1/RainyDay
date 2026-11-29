@@ -20,11 +20,7 @@ import cpw.mods.fml.common.registry.GameRegistry;
  * The weather runs on the server and is synced to players by vanilla. Because RainyDay adds a block (the Weather
  * TV), players need it installed to join, so Forge's default "same mod on both sides" check applies.
  */
-@Mod(
-    modid = RainyDay.MODID,
-    name = "RainyDay",
-    version = Tags.VERSION,
-    acceptedMinecraftVersions = "[1.7.10]",
+@Mod(modid = RainyDay.MODID, name = "RainyDay", version = Tags.VERSION, acceptedMinecraftVersions = "[1.7.10]",
     dependencies = "after:gregtech")
 public class RainyDay {
 
@@ -58,6 +54,14 @@ public class RainyDay {
         proxy.init(); // players' games: rain sound swapping
 
         for (RainProfile p : Config.profiles) LOG.info("Rain profile: {}", p);
+        if (Config.hail != null) {
+            LOG.info(
+                "Hail profile: {} (from {} at {}%, then {})",
+                Config.hail,
+                Config.hailFrom,
+                Math.round(Config.hailChance * 100),
+                Config.hailTo);
+        }
     }
 
     @Mod.EventHandler

@@ -29,6 +29,10 @@ import cpw.mods.fml.relauncher.Side;
  * The chain is planned one step ahead: whenever a profile starts, the following profile and its length are
  * rolled right away and saved (WeatherState.nextProfile / nextTicks), so the Weather TV can forecast it.
  * When the current profile ends, that planned profile is the one that starts.
+ *
+ * Hail is a special profile outside the chain: when Config.hailFrom (storm) ends, Config.hailChance (10%) is
+ * rolled first; if it hits, hail comes next. Otherwise the normal back / stay / forward roll decides. Hail never
+ * repeats: after hail comes Config.hailTo (drizzle).
  */
 public class WeatherHandler {
 
@@ -75,12 +79,10 @@ public class WeatherHandler {
             int duration = state.nextTicks;
             if (planned == null || duration <= 0) {
                 // Nothing planned (older save) or the planned profile was removed from the config: step now.
-                planned = Config.profiles.get(nextIndex(Config.profiles.indexOf(profile)));
+                planned = rollNext(profile);
                 duration = 0;
             }
-            int from = Config.profiles.indexOf(profile), to = Config.profiles.indexOf(planned);
-            String why = to == from ? "stayed on " + profile.name
-                : (isForward(from, to) ? "forward from " : "back from ") + profile.name;
+            String why = describeStep(profile, planned);
             profile = planned;
             startProfile(world, state, profile, duration, (reset ? "/weather clear, " : "") + why);
         } else if (Config.byName(state.nextProfile) == null || state.nextTicks <= 0) {
@@ -129,11 +131,40 @@ public class WeatherHandler {
         return current < target; // in between: settles within 0.01 of the target
     }
 
-    /** Rolls the profile that will follow 'current' (back / stay / forward) and how long it will last. */
+    /** Rolls the profile that will follow 'current' and how long it will last. */
     private void planNext(WeatherState state, RainProfile current) {
-        RainProfile next = Config.profiles.get(nextIndex(Config.profiles.indexOf(current)));
+        RainProfile next = rollNext(current);
         state.nextProfile = next.name;
         state.nextTicks = next.rollDurationTicks(rand);
+    }
+
+    /**
+     * Which profile follows 'current':
+     * - after hail: always Config.hailTo (hail only happens once in a row);
+     * - after Config.hailFrom: Config.hailChance of hail first, otherwise the normal chain roll;
+     * - anything else: the normal chain roll (back / stay / forward).
+     */
+    private RainProfile rollNext(RainProfile current) {
+        if (Config.isHail(current)) {
+            RainProfile after = Config.chainByName(Config.hailTo);
+            return after != null ? after : Config.profiles.get(0);
+        }
+        if (Config.hail != null && current.name.equals(Config.hailFrom) && rand.nextFloat() < Config.hailChance) {
+            return Config.hail;
+        }
+        int from = Config.profiles.indexOf(current);
+        if (from < 0) return Config.profiles.get(0);
+        return Config.profiles.get(nextIndex(from));
+    }
+
+    /** For the debug line: how the chain got from one profile to the next. */
+    private static String describeStep(RainProfile from, RainProfile to) {
+        if (Config.isHail(to)) return from.name + " developed into hail";
+        if (Config.isHail(from)) return "after hail";
+        int f = Config.profiles.indexOf(from), t = Config.profiles.indexOf(to);
+        if (f < 0) return "after " + from.name;
+        if (t == f) return "stayed on " + from.name;
+        return (isForward(f, t) ? "forward from " : "back from ") + from.name;
     }
 
     /**
