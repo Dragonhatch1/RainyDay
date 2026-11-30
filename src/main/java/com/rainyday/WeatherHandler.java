@@ -208,15 +208,16 @@ public class WeatherHandler {
         if (Config.isHail(from)) return "after hail";
         if (Config.isThundering(to) && !Config.isThundering(from)) return from.name + " developed into thundering";
         if (from == to) return "stayed on " + from.name;
-        if (Config.isThundering(from)) return (to.name.equals(Config.thunderingFrom) ? "back" : "forward")
-            + " from thundering";
+        if (Config.isThundering(from))
+            return (to.name.equals(Config.thunderingFrom) ? "back" : "forward") + " from thundering";
         List<RainProfile> chain = Config.activeChain();
         int f = chain.indexOf(from), t = chain.indexOf(to);
         if (f < 0 || t < 0) return "after " + from.name;
         return (t == (f + 1) % chain.size() ? "forward from " : "back from ") + from.name;
     }
 
-    static WeatherState getState(World world) {        WeatherState state = (WeatherState) world.perWorldStorage.loadData(WeatherState.class, WeatherState.NAME);
+    static WeatherState getState(World world) {
+        WeatherState state = (WeatherState) world.perWorldStorage.loadData(WeatherState.class, WeatherState.NAME);
         if (state == null) {
             state = new WeatherState(WeatherState.NAME);
             world.perWorldStorage.setData(WeatherState.NAME, state);
