@@ -77,7 +77,8 @@ public final class TVScreens {
         WorldClient w = world;
         if (w == null) return;
         for (Pos p : screens) {
-            if (w.getBlock(p.x, p.y, p.z) == RainyDay.weatherTV) w.markBlockRangeForRenderUpdate(p.x, p.y, p.z, p.x, p.y, p.z);
+            if (w.getBlock(p.x, p.y, p.z) == RainyDay.weatherTV)
+                w.markBlockRangeForRenderUpdate(p.x, p.y, p.z, p.x, p.y, p.z);
             else screens.remove(p); // broken or replaced
         }
     }

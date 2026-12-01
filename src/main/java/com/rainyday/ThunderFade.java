@@ -60,9 +60,11 @@ public class ThunderFade {
         ISound sound = event.result;
         ResourceLocation plays = sound.getPositionedSoundLocation();
         // Our thunder files instead of vanilla's (unless another mod already swapped it, or ours is missing).
-        if (thunder && THUNDER.equals(plays) && Minecraft.getMinecraft()
-            .getSoundHandler()
-            .getSound(OUR_THUNDER) != null) plays = OUR_THUNDER;
+        if (thunder && THUNDER.equals(plays)
+            && Minecraft.getMinecraft()
+                .getSoundHandler()
+                .getSound(OUR_THUNDER) != null)
+            plays = OUR_THUNDER;
 
         float fade = fadeHere();
         if (fade >= 1f) {
