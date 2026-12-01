@@ -14,7 +14,13 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /**
- * Fades thunder when the player is underground. Players' games only.
+ * Thunder on players' games: plays RainyDay's own thunder sounds, and fades thunder when the player is underground.
+ *
+ * Sounds: every minecraft:ambient.weather.thunder (lightning and RainyDay's distant thunder) is swapped for
+ * rainyday:thunder (the files in sounds/thunder/, listed in RainyDay's sounds.json), keeping its volume, pitch and
+ * position. A mod can't safely change vanilla's sound list itself: a minecraft/sounds.json inside a mod hides
+ * vanilla's whole sound list, so every other sound in the game goes missing.
+ *
  *
  * Covers vanilla lightning thunder and RainyDay's distant thunder (both play ambient.weather.thunder), and the
  * explosion crack (random.explode) every lightning strike also plays where it hits. Other explosions (TNT,
@@ -42,6 +48,7 @@ public class ThunderFade {
 
     private static final ResourceLocation THUNDER = new ResourceLocation("minecraft", "ambient.weather.thunder");
     private static final ResourceLocation EXPLODE = new ResourceLocation("minecraft", "random.explode");
+    private static final ResourceLocation OUR_THUNDER = new ResourceLocation(RainyDay.MODID, "thunder");
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlaySound(PlaySoundEvent17 event) {
@@ -50,16 +57,28 @@ public class ThunderFade {
         boolean thunder = THUNDER.equals(name);
         if (!thunder && !(EXPLODE.equals(name) && isLightningAt(event.sound))) return;
 
-        float fade = fadeHere();
-        if (fade >= 1f) return; // above ground or shallow: untouched
-
         ISound sound = event.result;
+        ResourceLocation plays = sound.getPositionedSoundLocation();
+        // Our thunder files instead of vanilla's (unless another mod already swapped it, or ours is missing).
+        if (thunder && THUNDER.equals(plays) && Minecraft.getMinecraft()
+            .getSoundHandler()
+            .getSound(OUR_THUNDER) != null) plays = OUR_THUNDER;
+
+        float fade = fadeHere();
+        if (fade >= 1f) {
+            // Above ground or shallow: full volume, only the sound file may change.
+            if (plays != sound.getPositionedSoundLocation()) {
+                event.result = new FadedSound(sound, plays, sound.getVolume(), sound.getAttenuationType());
+            }
+            return;
+        }
+
         if (sound.getVolume() > 1f) {
             // Lightning (thunder or crack): same loudness the player would hear from here, times the fade.
-            event.result = new FadedSound(sound, heardLoudness(sound) * fade, ISound.AttenuationType.NONE);
+            event.result = new FadedSound(sound, plays, heardLoudness(sound) * fade, ISound.AttenuationType.NONE);
         } else {
             // Ordinary sound (RainyDay's distant thunder): same sound, quieter.
-            event.result = new FadedSound(sound, sound.getVolume() * fade, sound.getAttenuationType());
+            event.result = new FadedSound(sound, plays, sound.getVolume() * fade, sound.getAttenuationType());
         }
     }
 
@@ -105,11 +124,11 @@ public class ThunderFade {
         return 1f - t * (1f - MIN_VOLUME);
     }
 
-    /** A copy of a sound with a different volume and distance falloff. */
+    /** A copy of a sound with a different sound event, volume and distance falloff. */
     private static class FadedSound extends PositionedSound {
 
-        FadedSound(ISound from, float volume, ISound.AttenuationType attenuation) {
-            super(from.getPositionedSoundLocation());
+        FadedSound(ISound from, ResourceLocation plays, float volume, ISound.AttenuationType attenuation) {
+            super(plays);
             this.volume = volume;
             this.field_147663_c = from.getPitch(); // pitch
             this.xPosF = from.getXPosF();

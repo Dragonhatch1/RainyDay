@@ -35,5 +35,17 @@
       "rain/hail2",
       "rain/hail3"
     ]
+  },
+  "thunder": {
+    "category": "weather",
+    "sounds": [
+      "thunder/thunder1",
+      "thunder/thunder2",
+      "thunder/thunder3",
+      "thunder/thunder4",
+      "thunder/thunder5",
+      "thunder/thunder6",
+      "thunder/thunder7"
+    ]
   }
 }
