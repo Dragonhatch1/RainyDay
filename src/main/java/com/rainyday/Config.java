@@ -110,7 +110,7 @@ public class Config {
     // Rain splash sounds are fixed here, not in the config. Tune by hand:
     // new RainSound(event to play instead of vanilla rain, volume multiplier, share of splash sounds that play).
     private static final RainProfile[] DEFAULTS = {
-        new RainProfile("clear", 0f, 0f, 0f, 0f, 15f, 40f, null, RainSound.VANILLA),
+        new RainProfile("clear", 0f, 0f, 0f, 0f, 15f, 40f, null, RainSound.SILENT),
         new RainProfile(
             "drizzle",
             0.3f,
@@ -174,7 +174,7 @@ public class Config {
         15f,
         25f,
         THUNDERING_THUNDER,
-        RainSound.VANILLA);
+        RainSound.SILENT);
 
     /** A profile with no rain (Clear, Thundering). Skipped while Perma Rain is on. */
     public static boolean isDry(RainProfile p) {
@@ -395,7 +395,8 @@ public class Config {
             "soundMaxSeconds",
             "soundPitchMin",
             "soundPitchMax");
-        RainSound rainSound = hasRain ? d.rainSound : RainSound.VANILLA;
+        // Dry profiles (Clear, Thundering) are silent: no vanilla rain sound while the last rain fades out.
+        RainSound rainSound = hasRain ? d.rainSound : RainSound.SILENT;
         AmbientSound sound = hasThunder ? d.sound : null;
 
         // Like settings together, in this order (anything else, e.g. hail's own settings, goes first).

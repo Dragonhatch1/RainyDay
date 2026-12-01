@@ -1,0 +1,15 @@
+{
+  "ambient.weather.thunder": {
+    "category": "weather",
+    "replace": true,
+    "sounds": [
+      "rainyday:thunder/thunder1",
+      "rainyday:thunder/thunder2",
+      "rainyday:thunder/thunder3",
+      "rainyday:thunder/thunder4",
+      "rainyday:thunder/thunder5",
+      "rainyday:thunder/thunder6",
+      "rainyday:thunder/thunder7"
+    ]
+  }
+}
