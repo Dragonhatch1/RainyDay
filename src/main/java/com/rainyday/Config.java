@@ -88,15 +88,15 @@ public class Config {
      * A profile with null instead has no distant thunder.
      */
     private static final String THUNDER_SOUND = "ambient.weather.thunder";
-    /** Steady: a rare, quiet, low rumble (every 5-7 minutes). */
-    private static final AmbientSound STEADY_THUNDER = new AmbientSound(THUNDER_SOUND, 15f, 40f, 0.3f, 0.5f, 0.5f);
+    /** Steady: a rare, quiet, low rumble (every 4-6 minutes). */
+    private static final AmbientSound STEADY_THUNDER = new AmbientSound(THUNDER_SOUND, 240f, 360f, 0.3f, 0.5f, 0.5f);
     /** Heavy: every 1.5-2 minutes. */
     private static final AmbientSound HEAVY_THUNDER = new AmbientSound(THUNDER_SOUND, 90f, 120f, 0.5f, 0.5f, 0.6f);
     /** Storm: frequent and louder (every 20-35 seconds). */
     private static final AmbientSound STORM_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.7f, 0.6f, 0.8f);
-    /** Hail: every 15-40 seconds. */
-    private static final AmbientSound HAIL_THUNDER = new AmbientSound(THUNDER_SOUND, 15f, 40f, 0.5f, 0.5f, 0.7f);
-    /** Thundering: every 15-40 seconds. */
+    /** Hail: every 20-35 seconds. */
+    private static final AmbientSound HAIL_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.5f, 0.5f, 0.7f);
+    /** Thundering: every 3-4 minutes. */
     private static final AmbientSound THUNDERING_THUNDER = new AmbientSound(
         THUNDER_SOUND,
         180f,
