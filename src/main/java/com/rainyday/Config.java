@@ -81,25 +81,36 @@ public class Config {
      */
     public static float chanceBack = 0.20f, chanceStay = 0.35f, chanceForward = 0.45f;
 
-    /**
-     * Distant thunder: vanilla's thunder sound, quieter and deeper than a real strike.
-     * Fixed here, not in the config. Tune by hand: new AmbientSound(event, seconds between sounds min, max,
-     * volume, pitch min, pitch max). A profile with null instead has no distant thunder.
+    /*
+     * Distant thunder: vanilla's thunder sound, quieter and deeper than a real strike. One per profile.
+     * Fixed here, not in the config. Tune by hand:
+     * new AmbientSound(event, seconds between sounds min, max, volume, pitch min, pitch max).
+     * A profile with null instead has no distant thunder.
      */
-    private static final AmbientSound DISTANT_THUNDER = new AmbientSound(
-        "ambient.weather.thunder",
-        15f,
-        40f,
+    private static final String THUNDER_SOUND = "ambient.weather.thunder";
+    /** Steady: a rare, quiet, low rumble (every 4-6 minutes). */
+    private static final AmbientSound STEADY_THUNDER = new AmbientSound(THUNDER_SOUND, 240f, 360f, 0.3f, 0.5f, 0.5f);
+    /** Heavy: every 1.5-2 minutes. */
+    private static final AmbientSound HEAVY_THUNDER = new AmbientSound(THUNDER_SOUND, 90f, 120f, 0.5f, 0.5f, 0.6f);
+    /** Storm: frequent and louder (every 20-35 seconds). */
+    private static final AmbientSound STORM_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.7f, 0.6f, 0.8f);
+    /** Hail: every 20-35 seconds. */
+    private static final AmbientSound HAIL_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.5f, 0.5f, 0.7f);
+    /** Thundering: every 3-4 minutes. */
+    private static final AmbientSound THUNDERING_THUNDER = new AmbientSound(
+        THUNDER_SOUND,
+        180f,
+        240f,
+        0.3f,
         0.5f,
-        0.5f,
-        0.7f);
+        0.6f);
 
     // name, rain min/max, thunder min/max, minutes min/max, ambient sound, rain splash sound
     // The order here is the default order of the weather chain: clear -> drizzle -> steady -> heavy -> storm.
     // Rain splash sounds are fixed here, not in the config. Tune by hand:
     // new RainSound(event to play instead of vanilla rain, volume multiplier, share of splash sounds that play).
     private static final RainProfile[] DEFAULTS = {
-        new RainProfile("clear", 0f, 0f, 0f, 0f, 15f, 40f, null, RainSound.VANILLA),
+        new RainProfile("clear", 0f, 0f, 0f, 0f, 15f, 40f, null, RainSound.SILENT),
         new RainProfile(
             "drizzle",
             0.3f,
@@ -118,7 +129,7 @@ public class Config {
             0.3f,
             15f,
             40f,
-            DISTANT_THUNDER,
+            STEADY_THUNDER,
             new RainSound("rainyday:rain.steady", 1.0f, 0.8f)),
         new RainProfile(
             "heavy",
@@ -128,7 +139,7 @@ public class Config {
             0.7f,
             15f,
             40f,
-            DISTANT_THUNDER,
+            HEAVY_THUNDER,
             new RainSound("rainyday:rain.heavy", 1.2f, 1.0f)),
         new RainProfile(
             "storm",
@@ -138,7 +149,7 @@ public class Config {
             1.0f,
             15f,
             25f,
-            DISTANT_THUNDER,
+            STORM_THUNDER,
             new RainSound("rainyday:rain.storm", 1.4f, 1.0f)), };
 
     /** Hail: storm strength, its own rain sound slot. Not in the chain; see the 'profile_hail' section. */
@@ -150,7 +161,7 @@ public class Config {
         1.0f,
         10f,
         15f,
-        DISTANT_THUNDER,
+        HAIL_THUNDER,
         new RainSound("rainyday:rain.hail", 1.4f, 1.0f));
 
     /** Thundering: no rain, thunder 0.3-0.8, distant thunder like Heavy. Not in the chain. */
@@ -162,8 +173,8 @@ public class Config {
         0.8f,
         15f,
         25f,
-        DISTANT_THUNDER,
-        RainSound.VANILLA);
+        THUNDERING_THUNDER,
+        RainSound.SILENT);
 
     /** A profile with no rain (Clear, Thundering). Skipped while Perma Rain is on. */
     public static boolean isDry(RainProfile p) {
@@ -322,8 +333,8 @@ public class Config {
                 cat,
                 clear ? "Profile 'clear': no rain, no thunder. Skipped while Perma Rain is on."
                     : "Rain profile '" + name
-                    + "'. Each time it starts, rain and thunder strength are picked at random "
-                    + "between their min and max. Set min = max for a fixed value.");
+                        + "'. Each time it starts, rain and thunder strength are picked at random "
+                        + "between their min and max. Set min = max for a fixed value.");
         }
 
         // Configs from an older version had single 'rain'/'thunder' values: use them as both min and max.
@@ -342,7 +353,8 @@ public class Config {
                 0f,
                 1f,
                 "Lowest rain strength. " + rainHelp);
-            rainMax = cfg.getFloat("rainMax", cat, oldRain >= 0 ? oldRain : d.rainMax, 0f, 1f, "Highest rain strength.");
+            rainMax = cfg
+                .getFloat("rainMax", cat, oldRain >= 0 ? oldRain : d.rainMax, 0f, 1f, "Highest rain strength.");
         } else {
             removeKeys(cfg, cat, "rainMin", "rainMax");
         }
@@ -369,7 +381,7 @@ public class Config {
         float min = cfg.getFloat("minMinutes", cat, d.minMinutes, 0.05f, 100000f, "Shortest this profile lasts.");
         float max = cfg.getFloat("maxMinutes", cat, d.maxMinutes, 0.05f, 100000f, "Longest this profile lasts.");
 
-        // All sounds are fixed in the code (see DEFAULTS and DISTANT_THUNDER): rain splash sounds, and the
+        // All sounds are fixed in the code (see DEFAULTS and the *_THUNDER sounds): rain splash sounds, and the
         // distant thunder's sound, volume, timing and pitch.
         removeKeys(
             cfg,
@@ -383,7 +395,8 @@ public class Config {
             "soundMaxSeconds",
             "soundPitchMin",
             "soundPitchMax");
-        RainSound rainSound = hasRain ? d.rainSound : RainSound.VANILLA;
+        // Dry profiles (Clear, Thundering) are silent: no vanilla rain sound while the last rain fades out.
+        RainSound rainSound = hasRain ? d.rainSound : RainSound.SILENT;
         AmbientSound sound = hasThunder ? d.sound : null;
 
         // Like settings together, in this order (anything else, e.g. hail's own settings, goes first).
@@ -478,7 +491,8 @@ public class Config {
     }
 
     private static boolean contains(String[] names, String name) {
-        for (String n : names) if (n.trim().equals(name)) return true;
+        for (String n : names) if (n.trim()
+            .equals(name)) return true;
         return false;
     }
 

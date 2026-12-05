@@ -8,6 +8,8 @@ public class RainSound {
 
     /** Plain vanilla rain: no swap, no volume change, nothing skipped. */
     public static final RainSound VANILLA = new RainSound("", 1f, 1f);
+    /** No rain sound at all (used by dry profiles, so the rain fading out after a switch is silent). */
+    public static final RainSound SILENT = new RainSound("", 1f, 0f);
 
     /** Sound event to play instead, e.g. "rainyday:rain.heavy". Empty = keep vanilla's rain sound. */
     public final String sound;

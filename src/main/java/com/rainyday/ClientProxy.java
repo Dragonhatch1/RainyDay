@@ -15,6 +15,10 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new RainSoundHandler());
         // Thunder (vanilla lightning and RainyDay's distant thunder) fades out deep underground.
         MinecraftForge.EVENT_BUS.register(new ThunderFade());
+        // Weather TV screens: show the current profile's animation, with static when it changes.
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new TVScreens.Ticker());
         FMLCommonHandler.instance()
             .bus()
             .register(new RainSoundHandler.Disconnect());

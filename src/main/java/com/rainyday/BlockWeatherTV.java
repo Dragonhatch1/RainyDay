@@ -1,5 +1,8 @@
 package com.rainyday;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -9,6 +12,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 import cpw.mods.fml.relauncher.Side;
@@ -18,11 +22,20 @@ import cpw.mods.fml.relauncher.SideOnly;
  * Weather TV: right-click it to get the forecast in chat (current profile + time left, and the next profile +
  * how long it will last). Faces the player who placed it. Metadata = the side the screen is on (2-5, like a
  * furnace).
+ *
+ * The screen plays the current profile's animation (textures/blocks/weather_tv_screen_<profile>.png), with
+ * static when the weather changes or where there's no weather; TVScreens decides which. Gives off a dim glow.
  */
 public class BlockWeatherTV extends Block {
 
+    /** Screens there's an animation for; any other profile shows static. */
+    private static final String[] SCREENS = { "clear", "drizzle", "steady", "heavy", "storm", "hail", "thundering",
+        TVScreens.STATIC };
+
     @SideOnly(Side.CLIENT)
-    private IIcon front, side, top;
+    private IIcon side, top;
+    @SideOnly(Side.CLIENT)
+    private Map<String, IIcon> screens;
 
     public BlockWeatherTV() {
         super(Material.iron);
@@ -31,6 +44,7 @@ public class BlockWeatherTV extends Block {
         setResistance(10.0F);
         setStepSound(soundTypeMetal);
         setCreativeTab(CreativeTabs.tabDecorations);
+        setLightLevel(7 / 15F); // dim glow from the screen (light level 7)
     }
 
     @Override
@@ -51,16 +65,37 @@ public class BlockWeatherTV extends Block {
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister reg) {
-        front = reg.registerIcon(RainyDay.MODID + ":weather_tv_front");
         side = reg.registerIcon(RainyDay.MODID + ":weather_tv_side");
         top = reg.registerIcon(RainyDay.MODID + ":weather_tv_top");
+        screens = new HashMap<>();
+        for (String name : SCREENS) screens.put(name, reg.registerIcon(RainyDay.MODID + ":weather_tv_screen_" + name));
     }
 
+    /** The animation for what the TVs show right now (static for anything without its own). */
+    @SideOnly(Side.CLIENT)
+    private IIcon screen() {
+        IIcon icon = screens.get(TVScreens.showing());
+        return icon != null ? icon : screens.get(TVScreens.STATIC);
+    }
+
+    /** In the hand and in inventories. */
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(int s, int meta) {
         if (s == 0 || s == 1) return top;
-        int screen = meta < 2 || meta > 5 ? 3 : meta; // meta 0 = held in hand / inventory: screen faces you (south)
-        return s == screen ? front : side;
+        int screenSide = meta < 2 || meta > 5 ? 3 : meta; // meta 0 = held / inventory: screen faces you (south)
+        return s == screenSide ? screen() : side;
+    }
+
+    /** Placed in the world: also tells TVScreens where this screen is, so it can be redrawn when it changes. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(IBlockAccess world, int x, int y, int z, int s) {
+        int meta = world.getBlockMetadata(x, y, z);
+        if (s == 0 || s == 1) return top;
+        int screenSide = meta < 2 || meta > 5 ? 3 : meta;
+        if (s != screenSide) return side;
+        TVScreens.seen(x, y, z);
+        return screen();
     }
 }
