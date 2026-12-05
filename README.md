@@ -1,129 +1,82 @@
-# RainyDay (GTNH / Minecraft 1.7.10)
+# RainyDay
 
-It always rains. Every so often the weather randomly switches to a different **rain profile**: drizzle,
-steady rain, heavy rain or a thunderstorm. Each profile has its own rain strength, thunder strength,
-duration and chance of being picked.
+A weather mod for **GregTech: New Horizons** (Minecraft 1.7.10).
 
-Runs on the server: put the jar in the server's `mods/` folder, or your own `mods/` folder for
-singleplayer. Players don't need it, except to hear the custom sounds (see "Profile sounds").
+RainyDay replaces vanilla's on/off weather with a chain of **weather profiles** that flow into each other,
+from clear skies to thunderstorms, each with its own rain strength, thunder, length and sounds.
 
-## Default profiles
+## Weather profiles
 
-Each time a profile starts, its rain and thunder strength are rolled at random between its min and max,
-along with how long it lasts.
+| Profile | What it's like |
+|---|---|
+| **Clear** | No rain. |
+| **Drizzle** | Light, quiet rain. |
+| **Steady** | Normal rain with the odd distant rumble. |
+| **Heavy** | Heavy rain, dark skies and distant thunder, but no lightning. |
+| **Storm** | A full thunderstorm with lightning. |
+| **Hail** | A rare storm that can develop from Storm. Hailstones fall and hurt anything caught outside. |
+| **Thundering** | Can develop from Clear: thunder rumbling in the distance, but no rain. |
 
-| Profile | Rain | Thunder | Lasts | Weight | Feel |
-|---|---|---|---|---|---|
-| drizzle | 0.3–0.5 | 0 | 10–30 min | 3 | Faint, quiet rain |
-| steady | 0.8–1.0 | 0–0.1 | 10–40 min | 4 | Normal vanilla rain |
-| heavy | 1.0 | 0.5–0.7 | 5–15 min | 2 | Dark sky, distant thunder, no lightning |
-| storm | 1.0 | 1.0 | 3–13 min | 1 | Full thunderstorm with lightning |
+The weather moves along the chain **Clear → Drizzle → Steady → Heavy → Storm → Clear**. When a profile ends,
+it can step back, stay or move forward. Strength and length are rolled fresh each time, so no two spells of
+weather are quite the same.
 
-Weight is a relative chance: steady (4) is picked twice as often as heavy (2). With these defaults it's
-roughly half steady, a third drizzle, a tenth heavy and 5% storms by time.
+Turn on **Perma Rain** in the config and it never stops raining: Clear and Thundering are skipped.
 
-## What the numbers do
+## Hail
 
-- **rain (0.25–1):** how visible the rain is, how many splashes appear (so how often you hear rain), and
-  how dark the sky is. 1 is normal vanilla rain. It can't go above vanilla's heaviest rain.
-- **thunder (0–1):** darkens the sky further. Lightning only strikes when rain × thunder is above 0.9.
-  Hostile mobs also only spawn in daylight during a full storm, so "heavy" doesn't cause daytime spawns.
-  If you widen the storm's ranges, keep rainMin × thunderMin above 0.9 or some storms won't have lightning.
+- Hailstones fall all around you like rain and bounce off the ground. You can watch them through a window.
+- Players and mobs without a **helmet**, and horses without **horse armor**, take damage when caught
+  outside. Helmets wear down instead, so a long hailstorm can break one.
+- Any roof or tree overhead keeps you safe. Hail can kill, so bring your animals inside.
 
-Changes fade in and out at vanilla's speed (about 5 seconds from nothing to full).
+## Sounds
 
-## Config: `config/rainyday.cfg`
+- Each profile has its own **rain sound**, from a light patter in Drizzle to a downpour in Storm.
+- **Distant thunder** rumbles every so often in Steady, Heavy, Storm, Hail and Thundering, quieter indoors.
+- RainyDay comes with its own **thunder sounds**, used for lightning too.
+- Thunder **fades the deeper you go underground**, so storms are quiet in a deep mine.
 
-- `general.debug`: `true` prints a line to the console and log each time a profile begins, e.g.
-  `Starting heavy (rain 1.00, thunder 0.60, for 13.7 min) in dimension 0`. Default `false`.
-- `general.indoorSoundVolume`: profile sounds are multiplied by this for players who can't see the sky
-  (indoors, underground). Default `0.35`; `0` = silent indoors.
-- `general.dimensions`: dimension IDs where it always rains (default `0`, the Overworld).
-- `general.profiles`: list of profile names. Add a new name and restart, and a `profile_<name>` section
-  is created for it with editable values. Remove a name to drop that profile.
-- `profile_<name>`: `rainMin`, `rainMax`, `thunderMin`, `thunderMax`, `minMinutes`, `maxMinutes`,
-  `weight` (0 = never picked). Set min = max for a fixed value.
-- `profile_<name>` sound settings: `sound`, `soundVolume`, `soundPitchMin`, `soundPitchMax`,
-  `soundIntervalMinSeconds`, `soundIntervalMaxSeconds`. See "Profile sounds" below.
+## Weather TV
 
-Configs from the previous version upgrade automatically: an old single `rain` or `thunder` value becomes
-both the min and the max.
+A block that shows the weather. Right-click it for a **forecast** in chat:
 
-## Profile sounds
+```
+[Weather TV] Now: Heavy for another 12m 30s
+[Weather TV] Next: Storm, lasting 9m 10s
+```
 
-Any profile can play an ambient sound near each player every so often. By default only **heavy** has one:
-`rainyday:heavy_thunder`, a distant thunder rumble every 15–40 seconds, pitched 0.8–1.1.
+- The screen plays an **animation for the current weather** (sunny clouds, rain, lightning, hail) and flickers
+  to static when the weather changes.
+- It gives off a dim glow.
+- Crafted from iron, a glass pane and redstone. With **GregTech 5 Unofficial** installed it uses a GregTech
+  recipe instead: screws, an LV circuit, vacuum tubes and an LV Machine Casing.
 
-- The sound comes from a random direction 8–16 blocks away and above the player, so it sounds distant.
-- Players who can't see the sky hear it at `indoorSoundVolume`.
-- `soundVolume` up to 1 sets loudness. Above 1 it's full loudness and carries further (16 blocks × volume).
-  The default 2.0 carries 32 blocks.
-- `sound` can also be any vanilla sound name, e.g. `ambient.weather.thunder`, which every player already has.
+## Weather icon
 
-### Random files
+A small icon on your screen shows the current weather. Press **H** to drag it anywhere and resize it.
 
-`rainyday:heavy_thunder` is defined in `src/main/resources/assets/rainyday/sounds.json` with a list of 10 files.
-Each time it plays, the player's game picks one of the files at random.
+## Extras
 
-The 10 included `rumble1.ogg`–`rumble10.ogg` files are **placeholders**: synthesized low rumbles, free to
-use. To use your own:
+- **LabPBR support:** the Weather TV and hailstones include LabPBR normal and specular maps. With a shaderpack
+  that supports them, the TV gets metal reflections and depth, and its screen glows with the picture on it.
+  Without shaders they're simply ignored.
+- **Fast travel:** the rain sound keeps up with you, so you can't outrun it on a horse.
 
-1. Put your files in `assets/rainyday/sounds/thunder/`. They must be **Ogg Vorbis (.ogg)** and **mono**.
-   Stereo files play without direction or distance fade.
-2. List each file in `sounds.json`, without `.ogg`, e.g. `"thunder/my_rumble"`. Use as many as you like.
-3. To add a new sound group (say, for drizzle), add another entry to `sounds.json` and set that profile's
-   `sound` to `rainyday:<entry name>`.
+## Installing
 
-### Who hears them
+Put the jar in the `mods/` folder of the server and every player (or just your own for singleplayer).
+Settings are in `config/rainyday.cfg`.
 
-The server only sends the sound's name, so each player's game needs the files. Two ways to provide them:
-
-- **Players install the RainyDay jar.** The sounds are inside it.
-- **Players use `RainyDay-Sounds.zip` as a resource pack.** It contains the same `assets/` folder plus a
-  `pack.mcmeta`, so players don't need the mod. A dedicated server can offer it on join: host the zip at a
-  direct download URL and set `resource-pack=<url>` in `server.properties`.
-
-If you change the sounds, update both the jar (rebuild) and the resource pack. Players with neither just
-don't hear the sound, apart from a harmless "unknown soundEvent" warning in their log.
-
-## Profile sounds
-
-Any profile can play a sound near each player every so often. By default only **heavy** does: vanilla's
-thunder (`ambient.weather.thunder`) at about half volume and a lower pitch, every 15–40 seconds, so it
-sounds like a storm rolling in the distance without any lightning.
-
-- Each player gets their own random timing, and the sound comes from a random direction a few blocks
-  away, so it pans left and right.
-- Under a roof it plays quieter (`general.indoorSoundVolume`, default 0.4).
-- It starts once the rain has faded in, and stops as soon as the profile changes.
-- Players don't need anything installed: the server only sends the sound's name, and each player's game
-  plays it. Which file plays comes from their resource packs, so a pack that replaces
-  `ambient.weather.thunder` changes this sound too, along with real lightning strikes.
-
-Per-profile settings: `sound` (empty = none), `soundMinSeconds`, `soundMaxSeconds`, `soundVolume` (0–1),
-`soundPitchMin`, `soundPitchMax` (0.5–2, lower = deeper).
-
-## Commands and sleeping
-
-- Sleeping through the night, or `/weather clear`, rerolls a new random profile. It never stops raining.
-- `/weather rain` and `/weather thunder` have no effect; RainyDay is in charge of the weather.
-- The current profile, its rolled strengths and its remaining time are saved in the world (`data/rainyday.dat`).
-- `/gamerule doWeatherCycle` should be left **true**. RainyDay relies on vanilla's weather update.
-
-## How it works
-
-Each tick, vanilla nudges rain and thunder strength 0.01 toward full or toward zero, depending on its
-"raining" and "thundering" switches, and sends any change to players. RainyDay sets those two switches
-just before that each tick, so vanilla nudges the strengths toward the current profile's targets.
-Vanilla still does all the fading, lightning, snow and syncing to players, so the mod sends nothing extra.
+**Dynamic Surroundings users:** turn off its weather effects (`Disable Weather Effects = true`), since they
+fight RainyDay over the rain.
 
 ## Building
 
-Needs a **Java 25 JDK** (GTNH's build plugin requires it). The mod itself is compiled for Java 8.
+Uses the GTNH ExampleMod template. Building needs Java 25; the mod itself runs on Java 8.
 
 ```
-gradlew build      (Windows cmd)
-./gradlew build    (IntelliJ terminal, Git Bash, macOS, Linux)
+./gradlew build
 ```
 
-The jar is in `build/libs/`. Use the plain one, not `-dev` or `-sources`.
+The jar ends up in `build/libs/`.
