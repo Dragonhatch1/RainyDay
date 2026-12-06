@@ -13,6 +13,11 @@ public class Config {
 
     /** Dimension IDs RainyDay controls. 0 = Overworld. */
     public static Set<Integer> dimensions = new HashSet<>();
+    /**
+     * Dimensions that copy the Overworld's weather (like the Twilight Forest) follow RainyDay automatically: they
+     * show the Overworld's profile. IDs listed here are left out (no HUD icon, TV static, vanilla rain sounds).
+     */
+    public static Set<Integer> followerExclude = new HashSet<>();
 
     /**
      * Perma Rain: true = it always rains (dry profiles such as Clear, and Thundering, are skipped).
@@ -89,11 +94,11 @@ public class Config {
      */
     private static final String THUNDER_SOUND = "ambient.weather.thunder";
     /** Steady: a rare, quiet, low rumble (every 4-6 minutes). */
-    private static final AmbientSound STEADY_THUNDER = new AmbientSound(THUNDER_SOUND, 240f, 360f, 0.2f, 0.5f, 0.5f);
+    private static final AmbientSound STEADY_THUNDER = new AmbientSound(THUNDER_SOUND, 240f, 360f, 0.3f, 0.5f, 0.5f);
     /** Heavy: every 1.5-2 minutes. */
-    private static final AmbientSound HEAVY_THUNDER = new AmbientSound(THUNDER_SOUND, 90f, 120f, 0.4f, 0.5f, 0.6f);
+    private static final AmbientSound HEAVY_THUNDER = new AmbientSound(THUNDER_SOUND, 90f, 120f, 0.5f, 0.5f, 0.6f);
     /** Storm: frequent and louder (every 20-35 seconds). */
-    private static final AmbientSound STORM_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.5f, 0.6f, 0.8f);
+    private static final AmbientSound STORM_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.7f, 0.6f, 0.8f);
     /** Hail: every 20-35 seconds. */
     private static final AmbientSound HAIL_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.5f, 0.5f, 0.7f);
     /** Thundering: every 3-4 minutes. */
@@ -262,11 +267,24 @@ public class Config {
                 "general",
                 "dimensions",
                 new int[] { 0 },
-                "Dimension IDs where it always rains. 0 = Overworld. Only list dimensions that have their own weather "
-                    + "(most vanilla-style dimensions just copy the Overworld's weather).")
+                "Dimension IDs whose weather RainyDay runs. 0 = Overworld. Normally just 0: other dimensions copy the "
+                    + "Overworld's weather and follow it automatically (see followerExclude); only list a dimension "
+                    + "here if a mod gives it weather of its own.")
             .getIntList();
         dimensions.clear();
         for (int d : dims) dimensions.add(d);
+
+        int[] excluded = cfg
+            .get(
+                "general",
+                "followerExclude",
+                new int[0],
+                "Dimensions that copy the Overworld's weather follow RainyDay automatically: rain sounds, distant "
+                    + "thunder, hail, the HUD icon and the Weather TV all show the Overworld's weather there. List "
+                    + "dimension IDs here to leave them out (e.g. space dimensions where rain never falls).")
+            .getIntList();
+        followerExclude.clear();
+        for (int d : excluded) followerExclude.add(d);
 
         String[] defaultNames = new String[DEFAULTS.length];
         for (int i = 0; i < DEFAULTS.length; i++) defaultNames[i] = DEFAULTS[i].name;
@@ -312,7 +330,7 @@ public class Config {
         // Layout of 'general': toggles first, then the chain chances together, then dimensions and profiles.
         List<String> order = new ArrayList<>();
         for (String key : new String[] { "debug", "permaRain", "chanceBack", "chanceForward", "chanceStay",
-            "dimensions", "profiles" }) order.add(key);
+            "dimensions", "followerExclude", "profiles" }) order.add(key);
         cfg.setCategoryPropertyOrder("general", order);
 
         // Always written, so an existing config file picks up the current layout (order of settings) too.

@@ -13,12 +13,13 @@ public final class Forecast {
     private Forecast() {}
 
     public static void sendTo(EntityPlayer player, World world) {
-        if (world.provider.hasNoSky || !Config.dimensions.contains(world.provider.dimensionId)) {
+        World source = WeatherHandler.weatherSource(world); // itself, or the Overworld for a follower
+        if (source == null) {
             say(player, EnumChatFormatting.GRAY + "No weather forecast here.");
             return;
         }
 
-        WeatherState state = WeatherHandler.getState(world);
+        WeatherState state = WeatherHandler.getState(source);
         RainProfile now = Config.byName(state.profile);
         if (now == null) {
             say(player, EnumChatFormatting.GRAY + "The forecast isn't ready yet. Try again in a moment.");

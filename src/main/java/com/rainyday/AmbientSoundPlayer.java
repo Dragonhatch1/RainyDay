@@ -9,6 +9,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.BiomeGenBase;
 
 /**
  * Plays a profile's ambient sound to each player on their own random timer.
@@ -33,12 +34,21 @@ public class AmbientSoundPlayer {
     }
 
     public void tick(World world, AmbientSound sound) {
+        tick(world, sound, false);
+    }
+
+    /**
+     * @param onlyWhereItRains only players standing in a biome where rain (or snow) can fall hear it. Used in
+     *                         follower dimensions, so dry ones (space, deserts) don't get thunder from the Overworld.
+     */
+    public void tick(World world, AmbientSound sound, boolean onlyWhereItRains) {
         if (sound == null) return;
         // Wait for the weather to build before rumbling: rain, or for dry thundering, the thunder itself.
         if (!world.isRaining() && world.thunderingStrength < 0.2f) return;
 
         for (EntityPlayer player : world.playerEntities) {
             if (!(player instanceof EntityPlayerMP)) continue;
+            if (onlyWhereItRains && !rainCanFall(world, player)) continue;
 
             Integer left = countdown.get(player);
             if (left == null) left = sound.rollDelayTicks(rand); // new player or new profile
@@ -48,6 +58,13 @@ public class AmbientSoundPlayer {
             }
             countdown.put(player, left);
         }
+    }
+
+    private static boolean rainCanFall(World world, EntityPlayer player) {
+        BiomeGenBase biome = world.getBiomeGenForCoords(
+            MathHelper.floor_double(player.posX),
+            MathHelper.floor_double(player.posZ));
+        return biome.canSpawnLightningBolt() || biome.getEnableSnow();
     }
 
     private void play(EntityPlayerMP player, World world, AmbientSound sound) {

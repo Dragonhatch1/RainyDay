@@ -1,6 +1,7 @@
 package com.rainyday;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -8,7 +9,9 @@ import java.util.WeakHashMap;
 
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.storage.DerivedWorldInfo;
 import net.minecraft.world.storage.WorldInfo;
+import net.minecraftforge.common.DimensionManager;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -53,8 +56,18 @@ public class WeatherHandler {
         if (event.phase != TickEvent.Phase.START || event.side != Side.SERVER) return;
 
         World world = event.world;
-        if (world.provider.hasNoSky) return;
-        if (!Config.dimensions.contains(world.provider.dimensionId)) return;
+        World source = weatherSource(world);
+        if (source == null) return;
+        if (source != world) {
+            // A follower: its weather is the Overworld's. Play that profile's distant thunder and hail here too.
+            warnIfListed(world);
+            RainProfile followed = Config.byName(getState(source).profile);
+            if (followed != null) {
+                sounds.tick(world, followed.sound, true); // only where rain can fall in this dimension
+                if (Config.isHail(followed)) HailDamage.tick(world, rand);
+            }
+            return;
+        }
 
         WorldInfo info = world.getWorldInfo();
         WeatherState state = getState(world);
@@ -214,6 +227,37 @@ public class WeatherHandler {
         int f = chain.indexOf(from), t = chain.indexOf(to);
         if (f < 0 || t < 0) return "after " + from.name;
         return (t == (f + 1) % chain.size() ? "forward from " : "back from ") + from.name;
+    }
+
+    /** Follower dimensions that were also put in 'dimensions' (already warned about). */
+    private final Set<Integer> warnedListed = new HashSet<>();
+
+    private void warnIfListed(World world) {
+        int dim = world.provider.dimensionId;
+        if (Config.dimensions.contains(dim) && warnedListed.add(dim)) {
+            RainyDay.LOG.warn(
+                "Dimension {} is in 'dimensions' but copies the Overworld's weather, so RainyDay can't run its own "
+                    + "weather there. It follows the Overworld instead; you can remove it from 'dimensions'.",
+                dim);
+        }
+    }
+
+    /**
+     * The world whose RainyDay weather this world shows, or null if none:
+     * - itself, if RainyDay runs its weather (listed in 'dimensions' and with weather of its own);
+     * - the Overworld, if this dimension copies the Overworld's weather (a "follower", like the Twilight Forest),
+     * unless it's in 'followerExclude' or the Overworld isn't run by RainyDay;
+     * - null for dimensions without a sky (Nether, End) and anything else.
+     */
+    static World weatherSource(World world) {
+        if (world == null || world.provider.hasNoSky) return null;
+        int dim = world.provider.dimensionId;
+        if (world.getWorldInfo() instanceof DerivedWorldInfo) { // copies the Overworld's weather
+            if (Config.followerExclude.contains(dim) || !Config.dimensions.contains(0)) return null;
+            World overworld = DimensionManager.getWorld(0);
+            return overworld == world ? null : overworld;
+        }
+        return Config.dimensions.contains(dim) ? world : null;
     }
 
     static WeatherState getState(World world) {
