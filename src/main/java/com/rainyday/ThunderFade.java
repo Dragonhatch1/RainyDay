@@ -28,8 +28,10 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
  * "Underground" is how far the player's head is below the highest block above them (the same height rain stops
  * at), so it works under mountains, in mines and at any Y level, and open ravines still hear the full storm.
  *
- * Thunder is normal down to FADE_START blocks deep (houses, basements, shallow caves; RainyDay's thunder still
- * gets its 40% indoor volume there), then fades evenly down to MIN_VOLUME at FADE_END blocks deep, and stays
+ * Lightning plays at LIGHTNING_VOLUME, and at the 40% indoor volume under a roof, like RainyDay's distant thunder.
+ *
+ * Thunder is normal down to FADE_START blocks deep (houses, basements, shallow caves; still at the indoor volume
+ * there), then fades evenly down to MIN_VOLUME at FADE_END blocks deep, and stays
  * there however deep you go.
  *
  * Lightning's sounds are played louder than 1 (thunder at 10,000, the crack at 2), which Minecraft uses to mean
@@ -45,6 +47,12 @@ public class ThunderFade {
     private static final float FADE_END = 70f;
     /** Quietest thunder gets, however deep: 0.15 = 15% volume. Tune by hand. */
     private static final float MIN_VOLUME = 0f;
+    /**
+     * Loudness of lightning (its thunderclap and the crack where it hits), 0-1: 1 = vanilla's full volume,
+     * 0.7 = 70%. Under a roof it's also multiplied by Config.indoorSoundVolume, like the distant thunder. Tune by
+     * hand.
+     */
+    private static final float LIGHTNING_VOLUME = 0.6f;
 
     private static final ResourceLocation THUNDER = new ResourceLocation("minecraft", "ambient.weather.thunder");
     private static final ResourceLocation EXPLODE = new ResourceLocation("minecraft", "random.explode");
@@ -67,21 +75,27 @@ public class ThunderFade {
             plays = OUR_THUNDER;
 
         float fade = fadeHere();
+
+        if (sound.getVolume() > 1f) {
+            // Lightning (thunder or crack): the loudness the player would hear from here, times the lightning
+            // volume, the indoor volume under a roof, and the underground fade.
+            float loudness = heardLoudness(sound) * LIGHTNING_VOLUME * fade;
+            if (indoors()) loudness *= Config.indoorSoundVolume;
+            event.result = new FadedSound(sound, plays, loudness, ISound.AttenuationType.NONE);
+            return;
+        }
+
         if (fade >= 1f) {
-            // Above ground or shallow: full volume, only the sound file may change.
+            // RainyDay's distant thunder above ground or shallow (its indoor volume is already applied by the
+            // server): full volume, only the sound file may change.
             if (plays != sound.getPositionedSoundLocation()) {
                 event.result = new FadedSound(sound, plays, sound.getVolume(), sound.getAttenuationType());
             }
             return;
         }
 
-        if (sound.getVolume() > 1f) {
-            // Lightning (thunder or crack): same loudness the player would hear from here, times the fade.
-            event.result = new FadedSound(sound, plays, heardLoudness(sound) * fade, ISound.AttenuationType.NONE);
-        } else {
-            // Ordinary sound (RainyDay's distant thunder): same sound, quieter.
-            event.result = new FadedSound(sound, plays, sound.getVolume() * fade, sound.getAttenuationType());
-        }
+        // RainyDay's distant thunder underground: same sound, quieter.
+        event.result = new FadedSound(sound, plays, sound.getVolume() * fade, sound.getAttenuationType());
     }
 
     /** True if a lightning bolt is where this sound plays (the crack every strike makes). */
@@ -113,6 +127,15 @@ public class ThunderFade {
     }
 
     /** 1 = full volume, down to MIN_VOLUME deep down, depending on how far the player's head is below the surface. */
+    /** Under a roof: something above the player's feet stops rain here (the same test the distant thunder uses). */
+    private static boolean indoors() {
+        Minecraft mc = Minecraft.getMinecraft();
+        EntityLivingBase viewer = mc.renderViewEntity;
+        if (mc.theWorld == null || viewer == null) return false;
+        int x = MathHelper.floor_double(viewer.posX), z = MathHelper.floor_double(viewer.posZ);
+        return mc.theWorld.getPrecipitationHeight(x, z) > MathHelper.floor_double(viewer.boundingBox.minY);
+    }
+
     private static float fadeHere() {
         Minecraft mc = Minecraft.getMinecraft();
         EntityLivingBase viewer = mc.renderViewEntity;

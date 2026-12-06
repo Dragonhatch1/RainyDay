@@ -89,11 +89,11 @@ public class Config {
      */
     private static final String THUNDER_SOUND = "ambient.weather.thunder";
     /** Steady: a rare, quiet, low rumble (every 4-6 minutes). */
-    private static final AmbientSound STEADY_THUNDER = new AmbientSound(THUNDER_SOUND, 240f, 360f, 0.3f, 0.5f, 0.5f);
+    private static final AmbientSound STEADY_THUNDER = new AmbientSound(THUNDER_SOUND, 240f, 360f, 0.2f, 0.5f, 0.5f);
     /** Heavy: every 1.5-2 minutes. */
-    private static final AmbientSound HEAVY_THUNDER = new AmbientSound(THUNDER_SOUND, 90f, 120f, 0.5f, 0.5f, 0.6f);
+    private static final AmbientSound HEAVY_THUNDER = new AmbientSound(THUNDER_SOUND, 90f, 120f, 0.4f, 0.5f, 0.6f);
     /** Storm: frequent and louder (every 20-35 seconds). */
-    private static final AmbientSound STORM_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.7f, 0.6f, 0.8f);
+    private static final AmbientSound STORM_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.5f, 0.6f, 0.8f);
     /** Hail: every 20-35 seconds. */
     private static final AmbientSound HAIL_THUNDER = new AmbientSound(THUNDER_SOUND, 20f, 35f, 0.5f, 0.5f, 0.7f);
     /** Thundering: every 3-4 minutes. */
