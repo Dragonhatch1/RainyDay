@@ -35,6 +35,7 @@ public class RainyDay {
     public static CommonProxy proxy;
 
     public static Block weatherTV;
+    public static Block flatTVBlack, flatTVSilver;
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
@@ -43,6 +44,11 @@ public class RainyDay {
 
         weatherTV = new BlockWeatherTV();
         GameRegistry.registerBlock(weatherTV, "weather_tv");
+        flatTVBlack = new BlockFlatTV("black");
+        GameRegistry.registerBlock(flatTVBlack, "flat_tv_black");
+        flatTVSilver = new BlockFlatTV("silver");
+        GameRegistry.registerBlock(flatTVSilver, "flat_tv_silver");
+        GameRegistry.registerTileEntity(TileFlatTV.class, "rainyday.flat_tv");
     }
 
     @Mod.EventHandler
@@ -80,7 +86,7 @@ public class RainyDay {
 
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
-        // Weather TV recipe: the GregTech one if GT5u is installed, otherwise the vanilla one. Done in postInit so
+        // TV recipes: the GregTech one if GT5u is installed, otherwise the vanilla one. Done in postInit so
         // every mod's items and ore dictionary names exist by now.
         Recipes.register();
     }

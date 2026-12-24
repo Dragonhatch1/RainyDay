@@ -1,4 +1,6 @@
 key.rainyday.hud=Move weather icon
 key.categories.rainyday=RainyDay
 tile.rainyday.weather_tv.name=Weather TV
+tile.rainyday.flat_tv_black.name=Flat TV (Black)
+tile.rainyday.flat_tv_silver.name=Flat TV (Silver)
 death.attack.rainyday.hail=%1$s was pelted to death by hail

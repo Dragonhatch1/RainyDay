@@ -18,6 +18,8 @@ public class WeatherState extends WorldSavedData {
     /** The profile planned to come next (rolled when the current one started) and how long it will last. */
     public String nextProfile = "";
     public int nextTicks = 0;
+    /** Who presents the weather on Flat TVs until the next profile starts: the weatherwoman, or the weatherman. */
+    public boolean weatherwoman = false;
 
     // Forge creates this by reflection when loading, so it needs this exact constructor.
     public WeatherState(String name) {
@@ -32,6 +34,7 @@ public class WeatherState extends WorldSavedData {
         ticksLeft = tag.getInteger("ticksLeft");
         nextProfile = tag.getString("nextProfile"); // "" if saved by an older version: planned on the next tick
         nextTicks = tag.getInteger("nextTicks");
+        weatherwoman = tag.getBoolean("weatherwoman");
     }
 
     @Override
@@ -42,5 +45,6 @@ public class WeatherState extends WorldSavedData {
         tag.setInteger("ticksLeft", ticksLeft);
         tag.setString("nextProfile", nextProfile);
         tag.setInteger("nextTicks", nextTicks);
+        tag.setBoolean("weatherwoman", weatherwoman);
     }
 }

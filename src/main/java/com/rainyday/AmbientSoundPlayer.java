@@ -63,9 +63,8 @@ public class AmbientSoundPlayer {
     }
 
     private static boolean rainCanFall(World world, EntityPlayer player) {
-        BiomeGenBase biome = world.getBiomeGenForCoords(
-            MathHelper.floor_double(player.posX),
-            MathHelper.floor_double(player.posZ));
+        BiomeGenBase biome = world
+            .getBiomeGenForCoords(MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posZ));
         return biome.canSpawnLightningBolt() || biome.getEnableSnow();
     }
 

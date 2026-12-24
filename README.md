@@ -52,13 +52,31 @@ A block that shows the weather. Right-click it for a **forecast** in chat:
 - Crafted from iron, a glass pane and redstone. With **GregTech 5 Unofficial** installed it uses a GregTech
   recipe instead: screws, an LV circuit, vacuum tubes and an LV Machine Casing.
 
+### Flat TV
+
+A thin TV that hangs on a wall and **grows as you add blocks**. One block is a dark screen. Put them together and
+they turn into one big TV, with a weather presenter pointing at **what's coming next**:
+
+| Blocks (tall x wide) | TV |
+| --- | --- |
+| 2x2 | Presenter up close |
+| 2x3 | News desk |
+| 3x3 | Full studio |
+
+- Comes in **black** and **silver**. Only blocks of the same colour, on the same wall, join up.
+- A weatherman or a weatherwoman presents, picked at random each time the weather changes.
+- Break a block and the rest turn back into the biggest TV that still fits.
+- To add to a TV, click its edge with another one in your hand.
+- Costs the same as a Weather TV: put a Weather TV in a crafting grid by itself to get a black one, again for
+  silver, and again to turn it back.
+
 ## Weather icon
 
 A small icon on your screen shows the current weather. Press **H** to drag it anywhere and resize it.
 
 ## Extras
 
-- **LabPBR support:** the Weather TV and hailstones include LabPBR normal and specular maps. With a shaderpack
+- **LabPBR support:** the Weather TV, Flat TVs and hailstones include LabPBR normal and specular maps. With a shaderpack
   that supports them, the TV gets metal reflections and depth, and its screen glows with the picture on it.
   Without shaders they're simply ignored.
 - **Fast travel:** the rain sound keeps up with you, so you can't outrun it on a horse.

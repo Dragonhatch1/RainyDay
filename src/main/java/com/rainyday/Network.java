@@ -12,7 +12,9 @@ import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
 
-/** RainyDay's network channel: tells players' games which profile is active, for per-profile rain sounds. */
+/**
+ * RainyDay's network channel: tells players' games which profile is active and which is next, for rain sounds and TVs.
+ */
 public final class Network {
 
     public static final SimpleNetworkWrapper CHANNEL = NetworkRegistry.INSTANCE.newSimpleChannel(RainyDay.MODID);
@@ -25,8 +27,12 @@ public final class Network {
     }
 
     /** A profile just started in this dimension: tell everyone there, and in the dimensions that follow it. */
-    public static void sendProfileToDimension(int dimension, RainProfile profile) {
-        ProfileMessage message = new ProfileMessage(profile.name, profile.rainSound);
+    public static void sendProfileToDimension(int dimension, RainProfile profile, WeatherState state) {
+        ProfileMessage message = new ProfileMessage(
+            profile.name,
+            profile.rainSound,
+            state.nextProfile,
+            state.weatherwoman);
         CHANNEL.sendToDimension(message, dimension);
         for (WorldServer world : DimensionManager.getWorlds()) {
             World source = WeatherHandler.weatherSource(world);
@@ -44,11 +50,12 @@ public final class Network {
         World world = player.worldObj;
         RainProfile profile = null;
         World source = WeatherHandler.weatherSource(world); // itself, or the Overworld for a follower
-        if (source != null) profile = Config.byName(WeatherHandler.getState(source).profile);
+        WeatherState state = source == null ? null : WeatherHandler.getState(source);
+        if (state != null) profile = Config.byName(state.profile);
         // If the profile isn't known yet (world's first tick), the broadcast when it starts covers this player.
         CHANNEL.sendTo(
-            profile == null ? new ProfileMessage("", RainSound.VANILLA)
-                : new ProfileMessage(profile.name, profile.rainSound),
+            profile == null ? new ProfileMessage("", RainSound.VANILLA, "", false)
+                : new ProfileMessage(profile.name, profile.rainSound, state.nextProfile, state.weatherwoman),
             player);
     }
 

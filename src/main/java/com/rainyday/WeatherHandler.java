@@ -122,6 +122,7 @@ public class WeatherHandler {
         } else if (!Config.allowed(Config.byName(state.nextProfile)) || state.nextTicks <= 0) {
             // Older save without a plan, or the planned profile was removed from the config: plan it now.
             planNext(state, profile);
+            Network.sendProfileToDimension(world.provider.dimensionId, profile, state); // Flat TVs show what's next
         }
         state.markDirty();
 
@@ -167,8 +168,9 @@ public class WeatherHandler {
         state.thunder = profile.rollThunder(rand);
         state.ticksLeft = duration > 0 ? duration : profile.rollDurationTicks(rand);
         planNext(state, profile);
+        state.weatherwoman = rand.nextBoolean(); // a new presenter on the Flat TVs each time
         sounds.reset();
-        Network.sendProfileToDimension(world.provider.dimensionId, profile); // per-profile rain sounds
+        Network.sendProfileToDimension(world.provider.dimensionId, profile, state); // rain sounds and TV screens
 
         if (Config.debug) {
             RainyDay.LOG.info(

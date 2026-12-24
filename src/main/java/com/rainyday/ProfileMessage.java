@@ -7,7 +7,7 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 
 /**
- * Server -> player: "this is the current profile and how its rain should sound".
+ * Server -> player: "this is the current profile, how its rain should sound, and what the Flat TVs show".
  * Sent when a profile starts, and when a player joins, respawns or changes dimension.
  *
  * The server's config is the one that counts, so players never need their own settings.
@@ -20,16 +20,21 @@ public class ProfileMessage implements IMessage {
     public String sound = "";
     public float volume = 1f;
     public float chance = 1f;
+    /** The planned next profile, or "" if there is none, and who presents it on the Flat TVs. */
+    public String next = "";
+    public boolean weatherwoman = false;
 
     /** Needed by Forge to create the message when it arrives. */
     public ProfileMessage() {}
 
-    public ProfileMessage(String profile, RainSound rain) {
+    public ProfileMessage(String profile, RainSound rain, String next, boolean weatherwoman) {
         this.profile = profile == null ? "" : profile;
         RainSound r = rain == null ? RainSound.VANILLA : rain;
         this.sound = r.sound;
         this.volume = r.volume;
         this.chance = r.chance;
+        this.next = next == null ? "" : next;
+        this.weatherwoman = weatherwoman;
     }
 
     @Override
@@ -38,6 +43,8 @@ public class ProfileMessage implements IMessage {
         ByteBufUtils.writeUTF8String(buf, sound);
         buf.writeFloat(volume);
         buf.writeFloat(chance);
+        ByteBufUtils.writeUTF8String(buf, next);
+        buf.writeBoolean(weatherwoman);
     }
 
     @Override
@@ -46,6 +53,8 @@ public class ProfileMessage implements IMessage {
         sound = ByteBufUtils.readUTF8String(buf);
         volume = buf.readFloat();
         chance = buf.readFloat();
+        next = ByteBufUtils.readUTF8String(buf);
+        weatherwoman = buf.readBoolean();
     }
 
     /** Runs on the player's game. Only stores the values; the sound swap happens in RainSoundHandler. */
@@ -53,6 +62,7 @@ public class ProfileMessage implements IMessage {
 
         @Override
         public IMessage onMessage(ProfileMessage msg, MessageContext ctx) {
+            ClientRainState.setForecast(msg.next, msg.weatherwoman);
             ClientRainState.set(msg.profile, new RainSound(msg.sound, msg.volume, msg.chance));
             return null;
         }

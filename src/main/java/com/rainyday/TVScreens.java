@@ -1,5 +1,7 @@
 package com.rainyday;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -19,6 +21,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  * Minecraft draws blocks once and keeps that picture until something in the chunk changes, so a TV wouldn't
  * switch screens on its own. BlockWeatherTV reports every TV screen it draws; when the screen should change,
  * this asks the game to redraw just those blocks. Nothing is done between changes.
+ *
+ * Flat TVs show the next profile and its presenter instead. They're drawn every frame, so they need no redrawing.
  */
 public final class TVScreens {
 
@@ -35,11 +39,36 @@ public final class TVScreens {
     private static int staticLeft = 0;
     private static WorldClient world = null;
 
+    /** Profiles there's a Flat TV picture for; any other shows static. */
+    private static final Set<String> FLAT_PICTURES = new HashSet<>(
+        Arrays.asList("clear", "drizzle", "steady", "heavy", "storm", "hail", "thundering"));
+    private static String flatShowing = STATIC;
+    private static String flatNow = "";
+    private static int flatStaticLeft = 0;
+
     private TVScreens() {}
 
     /** The screen the TVs should show right now: a profile name, or STATIC. */
     public static String showing() {
         return showing;
+    }
+
+    /** The picture the Flat TVs show right now: "(profile)_(man or woman)", or STATIC. */
+    public static String flatShowing() {
+        return flatShowing;
+    }
+
+    /** Static for a moment when the weather, the forecast or the presenter changes, then the forecast. */
+    private static void tickFlat(String current) {
+        String forecast = ClientRainState.forecast(), now = current + "/" + forecast;
+        if (!now.equals(flatNow)) {
+            flatNow = now;
+            flatStaticLeft = STATIC_TICKS;
+            flatShowing = STATIC;
+        } else if (flatStaticLeft > 0 && --flatStaticLeft == 0) {
+            int end = forecast.lastIndexOf('_');
+            flatShowing = end > 0 && FLAT_PICTURES.contains(forecast.substring(0, end)) ? forecast : STATIC;
+        }
     }
 
     /** Called by BlockWeatherTV whenever it draws a TV screen. */
@@ -61,6 +90,7 @@ public final class TVScreens {
             if (now == null) return;
 
             String current = ClientRainState.profile();
+            tickFlat(current);
             if (!current.equals(profile)) { // the weather changed: static first
                 profile = current;
                 staticLeft = STATIC_TICKS;

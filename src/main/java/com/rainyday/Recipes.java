@@ -19,6 +19,10 @@ import cpw.mods.fml.common.registry.GameRegistry;
  * GT parts are found by ore dictionary name and the casing by its registered block name, so RainyDay needs no GT
  * code to compile or run. If GT is installed but a part can't be found, RainyDay logs a warning and falls back to the
  * vanilla recipe so the TV is never uncraftable.
+ *
+ * Flat TVs cost exactly the same in both cases: one Weather TV. Three blocks can't share one crafting pattern, so a TV
+ * put in a crafting grid by itself turns into the next kind: Weather TV -> black Flat TV -> silver Flat TV -> Weather
+ * TV.
  */
 public final class Recipes {
 
@@ -36,11 +40,19 @@ public final class Recipes {
 
     /** Call in postInit, after every mod has registered its items and ore dictionary entries. */
     public static void register() {
+        addSwap(RainyDay.weatherTV, RainyDay.flatTVBlack);
+        addSwap(RainyDay.flatTVBlack, RainyDay.flatTVSilver);
+        addSwap(RainyDay.flatTVSilver, RainyDay.weatherTV);
+
         if (Loader.isModLoaded(GT_MODID) && addGregTechRecipe()) {
             RainyDay.LOG.info("GregTech found: using the GregTech Weather TV recipe.");
             return;
         }
         addVanillaRecipe();
+    }
+
+    private static void addSwap(Block from, Block to) {
+        GameRegistry.addShapelessRecipe(new ItemStack(to), from);
     }
 
     /**

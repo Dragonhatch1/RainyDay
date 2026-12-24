@@ -10,6 +10,8 @@ public final class ClientRainState {
 
     private static volatile RainSound current = null; // null = not on a RainyDay server: vanilla rain
     private static volatile String profile = "";
+    /** Flat TV picture: "(next profile)_(man or woman)", or "" if nothing is planned. */
+    private static volatile String forecast = "";
 
     private ClientRainState() {}
 
@@ -23,7 +25,12 @@ public final class ClientRainState {
         }
     }
 
+    public static void setForecast(String nextProfile, boolean weatherwoman) {
+        forecast = nextProfile.isEmpty() ? "" : nextProfile + (weatherwoman ? "_woman" : "_man");
+    }
+
     public static void clear() {
+        forecast = "";
         profile = "";
         current = null;
     }
@@ -34,5 +41,9 @@ public final class ClientRainState {
 
     public static String profile() {
         return profile;
+    }
+
+    public static String forecast() {
+        return forecast;
     }
 }
