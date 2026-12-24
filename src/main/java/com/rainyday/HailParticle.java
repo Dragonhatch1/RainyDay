@@ -10,7 +10,7 @@ import net.minecraft.world.World;
  *
  * Kept cheap on purpose: it never checks for collisions with blocks. It's spawned over a column whose ground
  * height is already known (see HailEffects), so it just falls straight down to that height, bounces once or twice
- * and fades. Landing in water ends it with no bounce.
+ * and fades. Landing in water, or falling far below the player, ends it with no bounce.
  *
  * While falling fast it's drawn as a short upright streak (like rain); once it slows down it's drawn as a small
  * pellet facing the camera, so stones resting on the ground are visible from above too.
@@ -34,18 +34,20 @@ public class HailParticle extends EntityFX {
      */
     private static final float SIZE_MIN = 0.035f, SIZE_MAX = 0.06f;
 
+    /** Where the stone stops falling: the ground, or the height where it vanishes. */
     private final double groundY;
-    private final boolean water;
+    /** Ends at groundY with no bounce. */
+    private final boolean vanishes;
     private int bounces = 0;
     private boolean landed = false;
     private int landedAge = 0;
     private int restTicks;
     private final float halfWidth;
 
-    public HailParticle(World world, double x, double y, double z, double groundY, boolean water) {
+    public HailParticle(World world, double x, double y, double z, double groundY, boolean vanishes) {
         super(world, x, y, z);
         this.groundY = groundY;
-        this.water = water;
+        this.vanishes = vanishes;
         this.motionX = 0;
         this.motionY = -(0.7 + rand.nextDouble() * 0.3);
         this.motionZ = 0;
@@ -92,8 +94,8 @@ public class HailParticle extends EntityFX {
 
         if (motionY < 0 && posY <= groundY) {
             posY = groundY;
-            if (water) {
-                setDead(); // plop
+            if (vanishes) {
+                setDead(); // plop, or out of sight
             } else if (bounces >= MAX_BOUNCES || -motionY < 0.12) {
                 landed = true;
                 landedAge = particleAge;

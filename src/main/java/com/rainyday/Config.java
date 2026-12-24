@@ -191,12 +191,15 @@ public class Config {
         return p != null && !(permaRain && (isDry(p) || isThundering(p)));
     }
 
-    /** The chain as it runs right now: the 'profiles' list, minus dry profiles while Perma Rain is on. */
+    /**
+     * The chain as it runs right now: the 'profiles' list, minus dry profiles while Perma Rain is on. Never empty
+     * once the config has loaded (see load).
+     */
     public static List<RainProfile> activeChain() {
         if (!permaRain) return profiles;
         List<RainProfile> active = new ArrayList<>();
         for (RainProfile p : profiles) if (!isDry(p)) active.add(p);
-        return active.isEmpty() ? profiles : active;
+        return active;
     }
 
     public static void load(File file) {
@@ -318,8 +321,12 @@ public class Config {
             profiles.add(loadProfile(cfg, name, defaultFor(name)));
         }
 
-        if (profiles.isEmpty()) {
-            RainyDay.LOG.warn("No rain profiles listed; using plain steady rain.");
+        if (activeChain().isEmpty()) {
+            RainyDay.LOG.warn(
+                permaRain ? "Perma Rain is on but no listed profile has rain; using plain steady rain."
+                    : "No rain profiles listed; using plain steady rain.");
+            // Replaces a 'steady' that was set to be dry: profiles are looked up by name, so it would be found first.
+            profiles.removeIf(p -> p.name.equals("steady"));
             profiles.add(new RainProfile("steady", 1f, 1f, 0f, 0f, 10f, 40f, null, RainSound.VANILLA));
         }
 

@@ -31,6 +31,11 @@ public final class HailEffects {
     private static final int RADIUS = 16;
     /** New hailstones per tick at full strength. Halved on 'Decreased' particles, a fifth on 'Minimal'. */
     private static final int PER_TICK = 40;
+    /**
+     * Stones vanish this many blocks below the player if they haven't landed. They're too small to see from there,
+     * and falling all the way from a high tower would keep thousands alive at once. Tune by hand.
+     */
+    private static final double MAX_BELOW = 24;
 
     private HailEffects() {}
 
@@ -94,8 +99,10 @@ public final class HailEffects {
 
             // Start above the ground or just below the player, whichever is higher, so stones fall through view.
             double startY = Math.max(ground, viewerY - 6) + 10 + rand.nextDouble() * 14;
+            double cutoff = viewerY - MAX_BELOW;
+            boolean vanishes = water || ground < cutoff;
             Minecraft.getMinecraft().effectRenderer
-                .addEffect(new HailParticle(world, x, startY, z, ground + 0.02, water));
+                .addEffect(new HailParticle(world, x, startY, z, Math.max(ground + 0.02, cutoff), vanishes));
         }
     }
 }

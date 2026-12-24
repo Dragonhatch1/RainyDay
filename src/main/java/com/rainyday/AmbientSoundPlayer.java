@@ -48,6 +48,8 @@ public class AmbientSoundPlayer {
 
         for (EntityPlayer player : world.playerEntities) {
             if (!(player instanceof EntityPlayerMP)) continue;
+            // Other mods' fake players have no connection to send a sound to.
+            if (((EntityPlayerMP) player).playerNetServerHandler == null) continue;
             if (onlyWhereItRains && !rainCanFall(world, player)) continue;
 
             Integer left = countdown.get(player);

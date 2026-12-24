@@ -103,7 +103,9 @@ public class HudIcon {
             try {
                 Minecraft.getMinecraft()
                     .getResourceManager()
-                    .getResource(tex);
+                    .getResource(tex)
+                    .getInputStream()
+                    .close(); // only checking that it exists
                 found = true;
             } catch (Exception e) {
                 found = false;

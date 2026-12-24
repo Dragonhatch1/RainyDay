@@ -7,6 +7,9 @@ import java.util.Random;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import net.minecraft.network.play.server.S2BPacketChangeGameState;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.management.ServerConfigurationManager;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.DerivedWorldInfo;
@@ -51,16 +54,26 @@ public class WeatherHandler {
     /** Worlds where every player was asleep at the start of the previous tick. Weak so unloaded worlds drop out. */
     private final Set<World> wereAsleep = Collections.newSetFromMap(new WeakHashMap<World, Boolean>());
 
+    /** Followers whose strengths were already matched to the Overworld's since they loaded. */
+    private final Set<World> matched = Collections.newSetFromMap(new WeakHashMap<World, Boolean>());
+    /** Followers matched this tick, whose players still have to be told the new strengths. */
+    private final Set<World> unsent = Collections.newSetFromMap(new WeakHashMap<World, Boolean>());
+
     @SubscribeEvent
     public void onWorldTick(TickEvent.WorldTickEvent event) {
-        if (event.phase != TickEvent.Phase.START || event.side != Side.SERVER) return;
-
+        if (event.side != Side.SERVER) return;
         World world = event.world;
+        if (event.phase == TickEvent.Phase.END) {
+            if (unsent.remove(world)) sendStrengths(world);
+            return;
+        }
+
         World source = weatherSource(world);
         if (source == null) return;
         if (source != world) {
             // A follower: its weather is the Overworld's. Play that profile's distant thunder and hail here too.
             warnIfListed(world);
+            matchStrengths(world, source);
             RainProfile followed = Config.byName(getState(source).profile);
             if (followed != null) {
                 sounds.tick(world, followed.sound, true); // only where rain can fall in this dimension
@@ -117,6 +130,31 @@ public class WeatherHandler {
 
         sounds.tick(world, profile.sound);
         if (Config.isHail(profile)) HailDamage.tick(world, rand);
+    }
+
+    /**
+     * Once per load, starts a follower at the Overworld's current strengths. Vanilla starts a loaded dimension at
+     * 0 or 1 and then nudges it with the Overworld's switches, so without this it would keep the same distance from
+     * the Overworld until a profile reaches 0 or 1. From here on both get the same nudges and stay together.
+     */
+    private void matchStrengths(World follower, World overworld) {
+        if (!matched.add(follower)) return;
+        follower.rainingStrength = overworld.rainingStrength;
+        follower.thunderingStrength = overworld.thunderingStrength;
+        unsent.add(follower);
+    }
+
+    /**
+     * Tells the players in a dimension its strengths, the way vanilla does. Sent after the dimension's tick, so a
+     * dimension that sets its own strengths (e.g. space, where it never rains) sends those.
+     */
+    private static void sendStrengths(World world) {
+        ServerConfigurationManager players = MinecraftServer.getServer()
+            .getConfigurationManager();
+        int dim = world.provider.dimensionId;
+        players.sendPacketToAllPlayersInDimension(new S2BPacketChangeGameState(world.isRaining() ? 1 : 2, 0f), dim);
+        players.sendPacketToAllPlayersInDimension(new S2BPacketChangeGameState(7, world.rainingStrength), dim);
+        players.sendPacketToAllPlayersInDimension(new S2BPacketChangeGameState(8, world.thunderingStrength), dim);
     }
 
     /**
