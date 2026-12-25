@@ -55,7 +55,8 @@ A block that shows the weather. Right-click it for a **forecast** in chat:
 ### Flat TV
 
 A thin TV that hangs on a wall and **grows as you add blocks**. One block is a dark screen. Put them together and
-they turn into one big TV, with a weather presenter pointing at **what's coming next**:
+they turn into one big TV, with a weather presenter pointing at the **current weather**. Every 10
+seconds it swaps to an **UP NEXT** screen for 5 seconds, with the same presenter:
 
 | Blocks (tall x wide) | TV |
 | --- | --- |

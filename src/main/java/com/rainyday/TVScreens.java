@@ -22,7 +22,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  * switch screens on its own. BlockWeatherTV reports every TV screen it draws; when the screen should change,
  * this asks the game to redraw just those blocks. Nothing is done between changes.
  *
- * Flat TVs show the next profile and its presenter instead. They're drawn every frame, so they need no redrawing.
+ * Flat TVs swap between the current profile and an "up next" picture of the planned one, with the same presenter
+ * for both. They're drawn every frame, so they need no redrawing.
  */
 public final class TVScreens {
 
@@ -44,7 +45,9 @@ public final class TVScreens {
         Arrays.asList("clear", "drizzle", "steady", "heavy", "storm", "hail", "thundering"));
     private static String flatShowing = STATIC;
     private static String flatNow = "";
-    private static int flatStaticLeft = 0;
+    private static int flatTick = 0;
+    /** How long Flat TVs show the current weather, then what's up next, in ticks (20 = 1 second). Tune by hand. */
+    private static final int FLAT_NOW_TICKS = 200, FLAT_NEXT_TICKS = 100;
 
     private TVScreens() {}
 
@@ -53,22 +56,28 @@ public final class TVScreens {
         return showing;
     }
 
-    /** The picture the Flat TVs show right now: "(profile)_(man or woman)", or STATIC. */
+    /** The picture the Flat TVs show right now: "(profile)_(man or woman)", the same plus "_next", or STATIC. */
     public static String flatShowing() {
         return flatShowing;
     }
 
-    /** Static for a moment when the weather, the forecast or the presenter changes, then the forecast. */
+    /** Static, current weather, static, up next, and around again. Starts over when the weather changes. */
     private static void tickFlat(String current) {
-        String forecast = ClientRainState.forecast(), now = current + "/" + forecast;
+        String next = ClientRainState.next(), presenter = ClientRainState.weatherwoman() ? "_woman" : "_man";
+        String now = current + "/" + next + presenter;
         if (!now.equals(flatNow)) {
             flatNow = now;
-            flatStaticLeft = STATIC_TICKS;
-            flatShowing = STATIC;
-        } else if (flatStaticLeft > 0 && --flatStaticLeft == 0) {
-            int end = forecast.lastIndexOf('_');
-            flatShowing = end > 0 && FLAT_PICTURES.contains(forecast.substring(0, end)) ? forecast : STATIC;
+            flatTick = 0;
         }
+        int nextStatic = STATIC_TICKS + FLAT_NOW_TICKS, nextStart = nextStatic + STATIC_TICKS;
+        if (flatTick < STATIC_TICKS) flatShowing = STATIC;
+        else if (flatTick < nextStatic) flatShowing = FLAT_PICTURES.contains(current) ? current + presenter : STATIC;
+        else if (flatTick < nextStart) flatShowing = STATIC;
+        else flatShowing = next + presenter + "_next";
+
+        flatTick++;
+        if (flatTick == nextStatic && !FLAT_PICTURES.contains(next)) flatTick--; // nothing to swap to: stay
+        if (flatTick == nextStart + FLAT_NEXT_TICKS) flatTick = 0;
     }
 
     /** Called by BlockWeatherTV whenever it draws a TV screen. */

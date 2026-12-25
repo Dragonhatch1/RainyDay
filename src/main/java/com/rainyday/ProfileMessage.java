@@ -20,8 +20,9 @@ public class ProfileMessage implements IMessage {
     public String sound = "";
     public float volume = 1f;
     public float chance = 1f;
-    /** The planned next profile, or "" if there is none, and who presents it on the Flat TVs. */
+    /** The planned next profile, or "" if there is none: the Flat TVs' "up next" picture. */
     public String next = "";
+    /** Who presents the weather on the Flat TVs: the weatherwoman, or the weatherman. */
     public boolean weatherwoman = false;
 
     /** Needed by Forge to create the message when it arrives. */
@@ -62,7 +63,7 @@ public class ProfileMessage implements IMessage {
 
         @Override
         public IMessage onMessage(ProfileMessage msg, MessageContext ctx) {
-            ClientRainState.setForecast(msg.next, msg.weatherwoman);
+            ClientRainState.setFlatTV(msg.next, msg.weatherwoman);
             ClientRainState.set(msg.profile, new RainSound(msg.sound, msg.volume, msg.chance));
             return null;
         }

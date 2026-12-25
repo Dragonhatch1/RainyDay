@@ -26,8 +26,8 @@ import cpw.mods.fml.relauncher.SideOnly;
 
 /**
  * Flat TV: a thin, wall-hung Weather TV that grows. One block is a dark screen; put together in a 2x2, 2x3 (2 tall,
- * 3 wide) or 3x3 on the same wall, they turn into one TV of that size, with a weather presenter showing what's
- * coming next. Right-click any part for the forecast in chat, like the Weather TV.
+ * 3 wide) or 3x3 on the same wall, they turn into one TV of that size, with a weather presenter showing the
+ * current weather, then what's up next. Right-click any part for the forecast in chat, like the Weather TV.
  *
  * Joining: whenever a block is placed or broken, the server finds the connected blocks of the same kind that face
  * the same way and lets TVJoin decide which TVs they make. Each block's piece is kept in its TileFlatTV.
