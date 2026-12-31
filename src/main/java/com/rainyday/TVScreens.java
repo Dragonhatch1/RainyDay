@@ -47,7 +47,7 @@ public final class TVScreens {
     private static String flatNow = "";
     private static int flatTick = 0;
     /** How long Flat TVs show the current weather, then what's up next, in ticks (20 = 1 second). Tune by hand. */
-    private static final int FLAT_NOW_TICKS = 200, FLAT_NEXT_TICKS = 100;
+    private static final int FLAT_NOW_TICKS = 300, FLAT_NEXT_TICKS = 300;
 
     private TVScreens() {}
 
